@@ -30,14 +30,34 @@
             <!-- Mặc định dùng col-md-4 để làm Grid View -->
             <div class="note-item col-md-4 col-sm-6 mb-4">
                 <div class="card h-100 shadow-sm border-0 note-card {{ $note->is_pinned ? 'bg-warning bg-opacity-10 border border-warning' : '' }}">
-                    <div class="card-body note-open" data-note-id="{{ $note->id }}" data-note-title="{{ $note->title }}" data-note-content="{{ $note->content }}">
+                    <div class="card-body note-open" data-note-id="{{ $note->id }}" data-note-title="{{ $note->title }}" data-note-content="{{ $note->is_locked ? '' : $note->content }}" data-note-locked="{{ $note->is_locked ? '1' : '0' }}">
                         @if($note->is_pinned)
                             <span class="badge bg-warning text-dark float-end">Pinned</span>
                         @endif
+                        @if($note->is_locked)
+                            <span class="badge bg-secondary float-end me-1">Locked</span>
+                        @endif
                         <h5 class="card-title fw-bold">{{ $note->title ?: 'Untitled' }}</h5>
-                        <p class="card-text text-muted text-truncate">{{ $note->content }}</p>
+                        @if($note->is_locked)
+                            <p class="card-text text-muted fst-italic">This note is password protected.</p>
+                        @else
+                            <p class="card-text text-muted text-truncate">{{ $note->content }}</p>
+                        @endif
                     </div>
                     <div class="card-footer bg-transparent border-0 text-end">
+                        <div class="dropdown d-inline-block">
+                            <button type="button" class="btn btn-sm btn-outline-secondary border-0 dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" title="Password protection">
+                                Password
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                @if($note->is_locked)
+                                    <li><button type="button" class="dropdown-item note-password-action" data-action="change" data-note-id="{{ $note->id }}">Change password</button></li>
+                                    <li><button type="button" class="dropdown-item note-password-action" data-action="disable" data-note-id="{{ $note->id }}">Remove password</button></li>
+                                @else
+                                    <li><button type="button" class="dropdown-item note-password-action" data-action="enable" data-note-id="{{ $note->id }}">Set password</button></li>
+                                @endif
+                            </ul>
+                        </div>
                         <button type="button" class="btn btn-sm btn-outline-danger border-0 note-delete" data-note-id="{{ $note->id }}" title="Delete">
                             Delete
                         </button>
@@ -77,6 +97,39 @@
   </div>
 </div>
 
+<!-- Note password dialog (enable, unlock, change, disable) -->
+<div class="modal fade" id="notePasswordModal" tabindex="-1" aria-labelledby="notePasswordTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form id="notePasswordForm" novalidate>
+        <div class="modal-header">
+          <h5 class="modal-title" id="notePasswordTitle">Note password</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="alert alert-danger d-none" id="np-error" role="alert"></div>
+          <div class="mb-3" id="np-row-current">
+            <label for="np-current" class="form-label">Current password</label>
+            <input type="password" class="form-control" id="np-current" name="current_password" autocomplete="off">
+          </div>
+          <div class="mb-3" id="np-row-password">
+            <label for="np-password" class="form-label" id="np-password-label">Password</label>
+            <input type="password" class="form-control" id="np-password" name="password" autocomplete="off">
+          </div>
+          <div class="mb-3" id="np-row-confirm">
+            <label for="np-confirm" class="form-label">Confirm password</label>
+            <input type="password" class="form-control" id="np-confirm" name="password_confirmation" autocomplete="off">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="np-submit">Confirm</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
 <style>
     /* CSS cho hiệu ứng hover và dạng List */
     .note-card { transition: all 0.2s ease-in-out; cursor: pointer; }
@@ -101,6 +154,7 @@
     let autoSaveTimer = null;
     let isSaving = false;
     let hasPendingSave = false;
+    let openedLockedNoteId = null;
     let activeSave = Promise.resolve();
 
     function setStatus(html) {
@@ -193,12 +247,130 @@
 
     document.querySelectorAll('.note-open').forEach(el => {
         el.addEventListener('click', () => {
+            if (el.dataset.noteLocked === '1') {
+                promptNotePassword('unlock', el.dataset.noteId, data => {
+                    openedLockedNoteId = data.note.id;
+                    openNoteModal(data.note.id, data.note.title ?? '', data.note.content ?? '');
+                });
+                return;
+            }
             openNoteModal(el.dataset.noteId, el.dataset.noteTitle, el.dataset.noteContent);
         });
     });
 
     document.querySelectorAll('.note-delete').forEach(el => {
-        el.addEventListener('click', () => confirmDelete(el.dataset.noteId));
+        el.addEventListener('click', () => {
+            const card = el.closest('.note-card');
+            const isLocked = card.querySelector('.note-open').dataset.noteLocked === '1';
+            if (isLocked) {
+                promptNotePassword('unlock', el.dataset.noteId, async () => {
+                    const isDeleted = await confirmDelete(el.dataset.noteId);
+                    if (!isDeleted) await relockNote(el.dataset.noteId);
+                });
+                return;
+            }
+            confirmDelete(el.dataset.noteId);
+        });
+    });
+
+    document.querySelectorAll('.note-password-action').forEach(el => {
+        el.addEventListener('click', () => {
+            promptNotePassword(el.dataset.action, el.dataset.noteId, () => {
+                window.location.href = '/notes';
+            });
+        });
+    });
+
+    // Note password dialog -------------------------------------------------
+    const passwordModalEl = document.getElementById('notePasswordModal');
+    const passwordForm = document.getElementById('notePasswordForm');
+    let passwordDialog = null;
+
+    const passwordModes = {
+        enable: { title: 'Set note password', url: id => `/notes/${id}/password`, method: 'POST', fields: ['password', 'confirm'], passwordLabel: 'Password', submit: 'Set password' },
+        unlock: { title: 'Enter note password', url: id => `/notes/${id}/unlock`, method: 'POST', fields: ['password'], passwordLabel: 'Note password', submit: 'Unlock' },
+        change: { title: 'Change note password', url: id => `/notes/${id}/password`, method: 'PUT', fields: ['current', 'password', 'confirm'], passwordLabel: 'New password', submit: 'Change password' },
+        disable: { title: 'Remove note password', url: id => `/notes/${id}/password`, method: 'DELETE', fields: ['current'], passwordLabel: 'Password', submit: 'Remove password' },
+    };
+
+    function promptNotePassword(mode, noteId, onSuccess) {
+        const config = passwordModes[mode];
+        passwordDialog = { config, noteId, onSuccess };
+
+        document.getElementById('notePasswordTitle').textContent = config.title;
+        document.getElementById('np-password-label').textContent = config.passwordLabel;
+        document.getElementById('np-submit').textContent = config.submit;
+        ['current', 'password', 'confirm'].forEach(name => {
+            document.getElementById(`np-row-${name}`).classList.toggle('d-none', !config.fields.includes(name));
+        });
+        showPasswordError('');
+
+        bootstrap.Modal.getOrCreateInstance(passwordModalEl).show();
+    }
+
+    function showPasswordError(message) {
+        const el = document.getElementById('np-error');
+        el.textContent = message;
+        el.classList.toggle('d-none', message === '');
+    }
+
+    passwordModalEl.addEventListener('shown.bs.modal', () => {
+        const firstVisible = passwordModalEl.querySelector('.mb-3:not(.d-none) input');
+        if (firstVisible) firstVisible.focus();
+    });
+
+    passwordModalEl.addEventListener('hidden.bs.modal', () => {
+        passwordForm.reset();
+        showPasswordError('');
+    });
+
+    passwordForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        if (!passwordDialog) return;
+
+        const { config, noteId, onSuccess } = passwordDialog;
+        const body = {};
+        const fieldNames = { current: 'current_password', password: 'password', confirm: 'password_confirmation' };
+        config.fields.forEach(name => {
+            body[fieldNames[name]] = document.getElementById(`np-${name}`).value;
+        });
+
+        const submitBtn = document.getElementById('np-submit');
+        submitBtn.disabled = true;
+        showPasswordError('');
+
+        try {
+            const res = await fetch(config.url(noteId), {
+                method: config.method,
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken
+                },
+                body: JSON.stringify(body)
+            });
+            const data = await res.json().catch(() => ({}));
+
+            if (res.status === 429) {
+                showPasswordError('Too many attempts. Please wait a minute and try again.');
+                return;
+            }
+            if (res.status === 422) {
+                const messages = Object.values(data.errors || {}).flat();
+                showPasswordError(messages[0] || 'Please check the entered values.');
+                return;
+            }
+            if (!res.ok) throw new Error('Request failed');
+
+            passwordDialog = null;
+            passwordModalEl.addEventListener('hidden.bs.modal', () => onSuccess(data), { once: true });
+            bootstrap.Modal.getInstance(passwordModalEl).hide();
+        } catch (err) {
+            console.error(err);
+            showPasswordError('Something went wrong. Please try again.');
+        } finally {
+            submitBtn.disabled = false;
+        }
     });
 
     document.getElementById('note-title').addEventListener('input', scheduleAutoSave);
@@ -207,6 +379,8 @@
     document.getElementById('noteModal').addEventListener('hidden.bs.modal', async () => {
         clearTimeout(autoSaveTimer);
         await saveNoteNow();
+        await relockNote(openedLockedNoteId);
+        openedLockedNoteId = null;
         window.location.href = '/notes';
     });
 
@@ -231,9 +405,21 @@
         });
     }
 
+    async function relockNote(id) {
+        if (!id) return;
+        try {
+            await fetch(`/notes/${id}/lock`, {
+                method: 'POST',
+                headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken }
+            });
+        } catch (err) {
+            console.error(err);
+        }
+    }
+
     async function confirmDelete(id) {
         if (!confirm("Are you sure you want to delete this note? This action cannot be undone.")) {
-            return;
+            return false;
         }
 
         try {
@@ -246,8 +432,10 @@
             });
             if (!res.ok) throw new Error('Delete failed');
             window.location.href = '/notes';
+            return true;
         } catch (err) {
             alert("Could not delete note.");
+            return false;
         }
     }
 </script>

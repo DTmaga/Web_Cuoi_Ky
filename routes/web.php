@@ -17,5 +17,5 @@ Auth::routes(['verify' => true]);
 
 // Note routes allow unverified authenticated users (warning banner is shown in layout).
 Route::middleware('auth')->group(function () {
-    Route::resource('notes', NoteController::class);
+    Route::resource('notes', NoteController::class)->only(['index', 'store', 'update', 'destroy']);
 });

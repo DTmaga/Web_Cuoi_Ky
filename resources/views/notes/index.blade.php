@@ -6,23 +6,20 @@
     <div class="row mb-4 align-items-center">
         <div class="col-md-6 mb-2 mb-md-0">
             <!-- Tìm kiếm trực tiếp (Live Search) -->
-            <div class="input-group shadow-sm">
-                <span class="input-group-text bg-white border-end-0"><i class="bi bi-search"></i></span>
-                <input type="text" id="live-search" class="form-control border-start-0" placeholder="Search notes...">
-            </div>
+            <input type="text" id="live-search" class="form-control shadow-sm" placeholder="Search notes...">
         </div>
         <div class="col-md-6 text-md-end">
             <!-- Nút chuyển đổi Grid/List -->
-            <button class="btn btn-light shadow-sm me-2" id="btn-grid" onclick="setView('grid')" title="Grid View">
-                <i class="bi bi-grid-fill"></i>
+            <button type="button" class="btn btn-light shadow-sm me-2" id="btn-grid" onclick="setView('grid')" title="Grid View" aria-label="Grid View">
+                Grid
             </button>
-            <button class="btn btn-light shadow-sm me-3" id="btn-list" onclick="setView('list')" title="List View">
-                <i class="bi bi-list-ul"></i>
+            <button type="button" class="btn btn-light shadow-sm me-3" id="btn-list" onclick="setView('list')" title="List View" aria-label="List View">
+                List
             </button>
             
             <!-- Nút Tạo Ghi Chú mới -->
-            <button class="btn btn-primary shadow-sm" onclick="openNoteModal()">
-                <i class="bi bi-plus-lg"></i> New Note
+            <button type="button" class="btn btn-primary shadow-sm" onclick="openNoteModal()">
+                New Note
             </button>
         </div>
     </div>
@@ -33,23 +30,22 @@
             <!-- Mặc định dùng col-md-4 để làm Grid View -->
             <div class="note-item col-md-4 col-sm-6 mb-4">
                 <div class="card h-100 shadow-sm border-0 note-card {{ $note->is_pinned ? 'bg-warning bg-opacity-10 border border-warning' : '' }}">
-                    <div class="card-body" onclick="openNoteModal({{ $note->id }}, '{{ addslashes($note->title) }}', '{{ addslashes($note->content) }}')">
+                    <div class="card-body note-open" data-note-id="{{ $note->id }}" data-note-title="{{ $note->title }}" data-note-content="{{ $note->content }}">
                         @if($note->is_pinned)
-                            <span class="badge bg-warning text-dark float-end"><i class="bi bi-pin-angle-fill"></i> Pinned</span>
+                            <span class="badge bg-warning text-dark float-end">Pinned</span>
                         @endif
                         <h5 class="card-title fw-bold">{{ $note->title ?: 'Untitled' }}</h5>
                         <p class="card-text text-muted text-truncate">{{ $note->content }}</p>
                     </div>
                     <div class="card-footer bg-transparent border-0 text-end">
-                        <button class="btn btn-sm btn-outline-danger border-0" onclick="confirmDelete({{ $note->id }})" title="Delete">
-                            <i class="bi bi-trash"></i>
+                        <button type="button" class="btn btn-sm btn-outline-danger border-0 note-delete" data-note-id="{{ $note->id }}" title="Delete">
+                            Delete
                         </button>
                     </div>
                 </div>
             </div>
         @empty
             <div class="col-12 text-center text-muted mt-5">
-                <i class="bi bi-journal-text fs-1"></i>
                 <p class="mt-2">No notes yet. Create your first note!</p>
             </div>
         @endforelse
@@ -73,7 +69,7 @@
       </div>
       <div class="modal-footer bg-light border-0 d-flex justify-content-between align-items-center">
           <small class="text-muted" id="save-status">
-             <i class="bi bi-cloud-check"></i> Saved automatically
+             Saved automatically
           </small>
           <button type="button" class="btn btn-dark" data-bs-dismiss="modal">Close</button>
       </div>
@@ -96,6 +92,8 @@
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
     let autoSaveTimer = null;
     let isSaving = false;
+    let hasPendingSave = false;
+    let activeSave = Promise.resolve();
 
     function setStatus(html) {
         const el = document.getElementById('save-status');
@@ -106,7 +104,7 @@
         document.getElementById('note-id').value = id;
         document.getElementById('note-title').value = title;
         document.getElementById('note-content').value = content;
-        setStatus('<i class="bi bi-cloud-check"></i> Saved automatically');
+        setStatus('Saved automatically');
 
         const modalEl = document.getElementById('noteModal');
         const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
@@ -114,23 +112,43 @@
     }
 
     function scheduleAutoSave() {
-        setStatus('<i class="bi bi-arrow-repeat"></i> Saving...');
+        setStatus('Saving...');
         clearTimeout(autoSaveTimer);
         autoSaveTimer = setTimeout(saveNoteNow, 600);
     }
 
-    async function saveNoteNow() {
-        if (isSaving) return;
+    function saveNoteNow() {
+        if (isSaving) {
+            hasPendingSave = true;
+            return activeSave;
+        }
+
+        activeSave = runSaveLoop();
+        return activeSave;
+    }
+
+    async function runSaveLoop() {
+        isSaving = true;
+        try {
+            do {
+                hasPendingSave = false;
+                await performSave();
+            } while (hasPendingSave);
+        } finally {
+            isSaving = false;
+        }
+    }
+
+    async function performSave() {
         const idInput = document.getElementById('note-id');
         const title = document.getElementById('note-title').value;
         const content = document.getElementById('note-content').value;
 
         if (!idInput.value && title.trim() === '' && content.trim() === '') {
-            setStatus('<i class="bi bi-cloud-check"></i> Ready');
+            setStatus('Ready');
             return;
         }
 
-        isSaving = true;
         const isUpdate = Boolean(idInput.value);
         const url = isUpdate ? `/notes/${idInput.value}` : `/notes`;
         const method = isUpdate ? 'PUT' : 'POST';
@@ -152,12 +170,10 @@
             if (data.note && data.note.id) {
                 idInput.value = data.note.id;
             }
-            setStatus('<i class="bi bi-cloud-check text-success"></i> Saved');
+            setStatus(hasPendingSave ? 'Saving...' : 'Saved');
         } catch (err) {
             console.error(err);
-            setStatus('<i class="bi bi-exclamation-triangle text-danger"></i> Save failed');
-        } finally {
-            isSaving = false;
+            setStatus('Save failed');
         }
     }
 
@@ -165,6 +181,16 @@
         e.preventDefault();
         clearTimeout(autoSaveTimer);
         saveNoteNow();
+    });
+
+    document.querySelectorAll('.note-open').forEach(el => {
+        el.addEventListener('click', () => {
+            openNoteModal(el.dataset.noteId, el.dataset.noteTitle, el.dataset.noteContent);
+        });
+    });
+
+    document.querySelectorAll('.note-delete').forEach(el => {
+        el.addEventListener('click', () => confirmDelete(el.dataset.noteId));
     });
 
     document.getElementById('note-title').addEventListener('input', scheduleAutoSave);

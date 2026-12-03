@@ -1,58 +1,101 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Note Management Application
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Final project for course 503073, Web Programming & Applications (Ton Duc Thang University, semester II / 2024-2025).
 
-## About Laravel
+A web app for creating, organizing and securing notes. It is built with Laravel 13, PHP 8.5, Bootstrap 5.3 and Vite.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+The full requirements are in [`ProjectContext/project_context.md`](ProjectContext/project_context.md). Task status and owners are tracked in [`ProjectContext/tasks.md`](ProjectContext/tasks.md). `README_laravel.md` is the stock Laravel readme.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Features
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+Implemented:
 
-## Learning Laravel
+- **Accounts:** registration with automatic login, activation email (unverified users can still work but see a warning banner), login and logout, password reset by email link.
+- **Profile:** view and edit the display name, upload an avatar (JPG, PNG or WebP, up to 2 MB), and change the account password (requires the current password).
+- **Preferences:** light or dark theme, note font size, and default note color.
+- **Notes:** one shared editor for create and edit with debounced auto-save (no Save button), delete with confirmation, pinning (pinned notes first, ordered by pin time), live search over title and content, Grid and List view toggle.
+- **Note passwords:** set, change and remove a password per note (entered twice, hashed). A locked note hides its content, asks for the password before it is opened, edited or deleted, and locks again when the editor closes or after 10 idle minutes. Wrong attempts are limited to 5 per minute per note.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+Not finished yet (see `ProjectContext/tasks.md`): image attachments, labels, sharing and real-time collaboration, PWA and offline sync, public deployment, and WebSocket configuration.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Requirements
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+- PHP 8.5 with the `mbstring`, `fileinfo` and `pdo_sqlite` (or `pdo_mysql`) extensions. The tests also need `gd` (PNG support) to generate fake images.
+- Composer 2
+- Node.js 20.19 or newer (or 22.12 or newer) and npm
 
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Local setup (SQLite)
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+composer setup                 # install PHP deps, create .env, generate key, migrate, build assets
+php artisan storage:link       # needed once so uploaded avatars are served from /storage
+composer run dev               # starts the web server, the queue worker and Vite
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Open the address printed by `php artisan serve` (for example `http://localhost:8000`). The app is served at the root URL.
 
-## Contributing
+The queue worker is required. Verification emails are queued (`QUEUE_CONNECTION=database`) and are not sent unless `php artisan queue:listen` is running. `composer run dev` starts it for you.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+If `database/database.sqlite` does not exist, create an empty file with that name before `composer setup` or `php artisan migrate`.
 
-## Code of Conduct
+### Mail
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+The sample `.env` sends mail over SMTP to a host named `mailpit` (port 1025), which exists only inside Docker. For local development outside Docker, either set `MAIL_MAILER=log` and read the links in `storage/logs/laravel.log`, or run [Mailpit](https://mailpit.axllent.org/) locally and set `MAIL_HOST=127.0.0.1`. The Mailpit inbox is at `http://localhost:8025`.
 
-## Security Vulnerabilities
+### Test account
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```bash
+php artisan db:seed
+```
 
-## License
+This creates `test@example.com` with the password `password`.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Docker (Laravel Sail)
+
+`compose.yaml` is the default Sail stack: the app, MySQL 8.4, Redis and Mailpit. It has not been verified end to end yet.
+
+1. Run `composer install` first. The Sail image is built from `vendor/laravel/sail`.
+2. Copy `.env.example` to `.env` and switch the database to MySQL:
+
+   ```dotenv
+   DB_CONNECTION=mysql
+   DB_HOST=mysql
+   DB_PORT=3306
+   DB_DATABASE=laravel
+   DB_USERNAME=sail
+   DB_PASSWORD=password
+   ```
+
+3. Start the stack and prepare the app:
+
+   ```bash
+   vendor/bin/sail up -d
+   vendor/bin/sail artisan key:generate
+   vendor/bin/sail artisan migrate
+   vendor/bin/sail artisan storage:link
+   vendor/bin/sail npm install
+   vendor/bin/sail npm run build
+   ```
+
+4. The app is on `http://localhost` (change the port with `APP_PORT`) and Mailpit is on `http://localhost:8025`. Keep a queue worker running with `vendor/bin/sail artisan queue:listen`.
+
+## Tests
+
+```bash
+php artisan test
+```
+
+The tests use a SQLite file named `testing` in the project root, which is ignored by Git and recreated automatically.
+
+Format PHP code before committing:
+
+```bash
+vendor/bin/pint --dirty
+```
+
+## Project conventions
+
+- Serve the app at the root URL and use relative URLs only. Do not hardcode hosts or ports.
+- Note create and edit use the same modal, with only Title and Content fields. Do not add extra fields, pages or features that the specification does not ask for.
+- Keep secrets in `.env`, never in code.
+- Update `ProjectContext/tasks.md` when a task changes status. Use "A → B" in the owner column when B completed a task that belongs to A.

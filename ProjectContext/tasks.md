@@ -9,7 +9,7 @@
 |---|---|
 | Current stage | Root routing and the account activation/password-reset flows are implemented and covered by feature tests. Labels, attachments, note protection, sharing, real-time collaboration, PWA, and final submission work remain. |
 | Critical specification gaps | The active `.env` settings and real Mailpit delivery were not verified. WebSocket broadcasting is not configured in the project. The schema and other features remain partial. |
-| Verification basis | The auth flow feature tests passed (8 tests, 37 assertions) using an in-memory SQLite database. |
+| Verification basis | The auth flow feature tests passed (8 tests, 37 assertions) using a file-based SQLite database named `testing` (ignored by Git). |
 |  |  |
 |  |  |
 | Responsibility | Existing implementation is credited to Hà. "Hà → Tân/Duy" means Hà made the current partial implementation and the named teammate owns completing that item. |

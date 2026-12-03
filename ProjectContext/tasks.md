@@ -9,10 +9,10 @@
 |---|---|
 | Current stage | Root routing and the account activation/password-reset flows are implemented and covered by feature tests. Labels, attachments, note protection, sharing, real-time collaboration, PWA, and final submission work remain. |
 | Critical specification gaps | The active `.env` settings and real Mailpit delivery were not verified. WebSocket broadcasting is not configured in the project. The schema and other features remain partial. |
-| Verification basis | The feature test suite passed (30 tests, 126 assertions) using a file-based SQLite database named `testing` (ignored by Git). |
+| Verification basis | The feature test suite passed (48 tests, 211 assertions) using a file-based SQLite database named `testing` (ignored by Git). |
 |  |  |
 |  |  |
-| Responsibility | Existing implementation is credited to Hà. "Hà → Tân/Duy" means Hà made the current partial implementation and the named teammate owns completing that item. |
+| Responsibility | Existing implementation is credited to Hà. "Hà → Tân/Duy" means Hà made the current partial implementation and the named teammate owns completing that item. "A → B" on a completed row means the task belongs to A and B did the work. |
 | Status meanings | **Complete** = implementation found; **Partial** = some implementation exists but acceptance criteria are not fully met; **Not started** = no sufficient implementation found; **Chưa kiểm tra** = not audited yet, status unknown. |
 
 ## Phase 1 — Project Setup & Architecture
@@ -54,7 +54,7 @@
 | 3.1 | Toggle between Grid and List views; persist the user's choice. | Partial | Client-side toggle exists; persistence is absent and runtime behavior was not tested. | Hà → Duy |
 | 3.2 | Use one shared editor/modal for create and edit. | Complete | A single note modal is used for both actions. | Hà |
 | 3.2 | Editor fields are only Title and Content, with image/label controls only where specified. | Partial | Current editor has Title and Content only; image and label controls are missing. | Hà → Duy |
-| 3.2 | Debounced auto-save with status feedback and no manual Save button. | Complete | Debounced save/status UI exists. Edits made while a save is in flight are queued and saved afterward, and closing the modal waits for the final save. Browser behavior was not tested. | Hà |
+| 3.2 | Debounced auto-save with status feedback and no manual Save button. | Complete | Debounced save/status UI exists. Edits made while a save is in flight are queued and saved afterward, and closing the modal waits for the final save. Browser behavior was not tested. | Hà → Tân |
 | 3.3 | Require confirmation before deleting a note. | Complete | Delete action uses a confirmation dialog. | Hà |
 | 3.3 | Attach one or multiple images and show thumbnails on note cards. | Not started | No upload/attachment implementation found. | Duy |
 | 3.4 | Sort newest notes first by creation or last-modified time. | Complete | Query orders by `pinned_at` and then `updated_at` descending. | Hà |
@@ -69,15 +69,15 @@
 
 | ID | Task / acceptance criteria | Status | Evidence / remaining work | Người phụ trách |
 |---|---|---|---|---|
-| 4.1 | Enable/disable note password with double-entry confirmation; hash the password. | Not started | No lock workflow; current schema does not define the required lock state/hash fields. | Tân |
-| 4.1 | Require note password before viewing, editing, or deleting a locked note. | Not started | No access guard found. | Tân |
-| 4.1 | Change note password only after verifying current password and confirming the new password twice. | Not started | No workflow found. | Tân |
+| 4.1 | Enable/disable note password with double-entry confirmation; hash the password. | Complete | Each note card has a Password menu (Set / Change / Remove) that opens one dialog. Setting needs the password twice; removing needs the current password and clears the hash. The hash is stored with bcrypt and never returned in JSON. Feature tests cover it; browser behavior was not tested. | Tân |
+| 4.1 | Require note password before viewing, editing, or deleting a locked note. | Complete | A locked note's content is never sent to the dashboard. Opening or deleting it asks for the password. Update and delete requests return 423 until the password is verified, and an unlock ends when the editor closes, after a cancelled delete, or after 10 idle minutes. Wrong attempts are limited to 5 per minute per note. Sharing (4.2) must reuse the same guard. | Tân |
+| 4.1 | Change note password only after verifying current password and confirming the new password twice. | Complete | The Change password dialog requires the current password and the new one twice (min 6 characters). Feature tests cover it. | Tân |
 | 4.2 | Share with one or more registered email recipients and assign Read-Only/Edit per recipient. | Not started | A partial database table exists; no sharing UI or behavior found. | Duy |
 | 4.2 | Owner can review recipients/permissions, change permissions, or revoke access. | Not started | No owner controls found. | Duy |
 | 4.2 | Notify recipients by email or prominent in-app notification. | Not started | No notification behavior found. | Duy |
 | 4.2 | “Shared With Me” view shows permission, owner identity, and shared timestamp. | Not started | No shared-notes view found. | Duy |
 | 4.3 | WebSocket-based real-time collaboration for Edit permission. | Not started | No WebSocket setup or collaboration flow found. | Duy |
-| 4.4 | Show pinned, password-protected, and shared icons on note cards in both layouts. | Partial | Pinned badge exists; protected/shared indicators and a verified list-view presentation are missing. | Duy |
+| 4.4 | Show pinned, password-protected, and shared icons on note cards in both layouts. | Partial | Pinned badge and a text "Locked" badge exist (added for 4.1); icons, shared indicators and a verified list-view presentation are missing. | Duy → Tân |
 
 ## Phase 5 — UI/UX, Responsiveness & PWA (Rubric #25–#27, 1.5 pts)
 
@@ -109,21 +109,21 @@
 | 5 | View profile and avatar | 0.25 | Complete | Tân |
 | 6 | Edit profile and avatar | 0.25 | Complete | Tân |
 | 7 | Change password | 0.25 | Complete | Tân |
-| 8 | User preferences (font size, note color, dark/light theme) | 0.25 | Complete | Tân |
+| 8 | User preferences (font size, note color, dark/light theme) | 0.25 | Complete | Hà → Tân |
 | 9 | Display notes in List view | 0.25 | Partial | Hà → Duy |
 | 10 | Display notes in Grid view | 0.25 | Complete | Hà |
 | 11 | Create notes (Title and Content only) | 0.25 | Complete | Hà |
 | 12 | Update notes (same UI as Create) | 0.25 | Complete | Hà |
 | 13 | Delete notes with confirmation | 0.25 | Complete | Hà |
-| 14 | Auto-save notes without Save button | 0.25 | Complete | Hà |
+| 14 | Auto-save notes without Save button | 0.25 | Complete | Hà → Tân |
 | 15 | Attach single/multiple images | 0.25 | Not started | Duy |
 | 16 | Pin notes to top, ordered by pin time | 0.25 | Complete | Hà |
 | 17 | Debounced live search without Search button | 0.25 | Partial | Hà |
 | 18 | Label management (list, add, edit, delete) | 0.25 | Not started | Duy |
 | 19 | Attach labels to notes | 0.25 | Not started | Duy |
 | 20 | Filter notes by labels | 0.25 | Not started | Duy |
-| 21 | Enable/disable note password with double confirmation | 0.50 | Not started | Tân |
-| 22 | Protect notes and change note password | 0.50 | Not started | Tân |
+| 21 | Enable/disable note password with double confirmation | 0.50 | Complete | Tân |
+| 22 | Protect notes and change note password | 0.50 | Complete | Tân |
 | 23 | Share/receive notes with permissions and revoke controls | 0.50 | Not started | Duy |
 | 24 | Real-time collaboration using WebSockets | 0.50 | Not started | Duy |
 | 25 | UI and UX | 0.50 | Partial | Hà |

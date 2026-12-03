@@ -30,9 +30,43 @@ class Note extends Model
         ];
     }
 
+    /**
+     * Session key mapping ids of password-protected notes to the time they were last used while unlocked.
+     */
+    private const UNLOCKED_SESSION_KEY = 'unlocked_notes';
+
+    /**
+     * Seconds a note stays unlocked without activity.
+     */
+    private const UNLOCK_IDLE_SECONDS = 600;
+
     // Liên kết ngược: 1 Ghi chú thuộc về 1 User
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function isUnlockedForSession(): bool
+    {
+        if (! $this->is_locked) {
+            return true;
+        }
+
+        $lastUsedAt = session(self::UNLOCKED_SESSION_KEY, [])[$this->id] ?? null;
+
+        return $lastUsedAt !== null && now()->timestamp - $lastUsedAt <= self::UNLOCK_IDLE_SECONDS;
+    }
+
+    /**
+     * Unlock the note for this session, or extend an existing unlock.
+     */
+    public function markUnlockedForSession(): void
+    {
+        session()->put(self::UNLOCKED_SESSION_KEY.'.'.$this->id, now()->timestamp);
+    }
+
+    public function lockForSession(): void
+    {
+        session()->forget(self::UNLOCKED_SESSION_KEY.'.'.$this->id);
     }
 }

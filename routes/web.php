@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\NoteController;
+use App\Http\Controllers\NotePasswordController;
 use App\Http\Controllers\PreferenceController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Auth;
@@ -19,7 +20,17 @@ Auth::routes(['verify' => true]);
 
 // Note routes allow unverified authenticated users (warning banner is shown in layout).
 Route::middleware('auth')->group(function () {
-    Route::resource('notes', NoteController::class)->only(['index', 'store', 'update', 'destroy']);
+    Route::resource('notes', NoteController::class)
+        ->only(['index', 'store', 'update', 'destroy'])
+        ->middleware('note.unlocked');
+
+    Route::post('/notes/{note}/password', [NotePasswordController::class, 'store'])->name('notes.password.store');
+    Route::post('/notes/{note}/lock', [NotePasswordController::class, 'lock'])->name('notes.lock');
+    Route::middleware('throttle:note-password')->group(function () {
+        Route::post('/notes/{note}/unlock', [NotePasswordController::class, 'unlock'])->name('notes.unlock');
+        Route::put('/notes/{note}/password', [NotePasswordController::class, 'update'])->name('notes.password.update');
+        Route::delete('/notes/{note}/password', [NotePasswordController::class, 'destroy'])->name('notes.password.destroy');
+    });
 
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');

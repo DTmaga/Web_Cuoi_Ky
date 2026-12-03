@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use App\Models\Note;
 
 class NoteController extends Controller
 {
@@ -13,10 +12,10 @@ class NoteController extends Controller
     public function index()
     {
         $notes = auth()->user()->notes()
-                               ->orderBy('pinned_at', 'desc')
-                               ->orderBy('updated_at', 'desc')
-                               ->get();
-        
+            ->orderBy('pinned_at', 'desc')
+            ->orderBy('updated_at', 'desc')
+            ->get();
+
         // Trả về view giao diện
         return view('notes.index', compact('notes'));
     }
@@ -89,4 +88,4 @@ class NoteController extends Controller
             'status' => 'success',
         ]);
     }
-} 
+}

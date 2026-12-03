@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\NoteUpdated;
+use App\Models\Note;
 use App\Models\NoteImage;
+use App\Models\SharedNote;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -10,16 +13,13 @@ use Illuminate\Validation\Rule;
 
 class NoteController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index(Request $request)
     {
         $user = $request->user();
         $selectedLabelId = $request->query('label');
 
         $notesQuery = $user->notes()
-            ->with(['labels', 'images'])
+            ->with(['labels', 'images', 'shares'])
             ->orderBy('pinned_at', 'desc')
             ->orderBy('updated_at', 'desc');
 
@@ -32,27 +32,43 @@ class NoteController extends Controller
         $notes = $notesQuery->get();
         $labels = $user->labels()->orderBy('name')->get();
 
-        return view('notes.index', compact('notes', 'labels', 'selectedLabelId'));
+        // Danh sách ghi chú được người khác chia sẻ cho user hiện tại ("Shared With Me")
+        $sharedNotes = SharedNote::where(function ($q) use ($user) {
+            $q->where('recipient_id', $user->id)
+                ->orWhere('recipient_email', $user->email);
+        })
+            ->with(['note.labels', 'note.images', 'owner:id,name,email'])
+            ->orderByDesc('shared_at')
+            ->orderByDesc('created_at')
+            ->get()
+            ->filter(fn (SharedNote $share) => $share->note !== null)
+            ->values();
+
+        $unreadNotifications = $user->unreadNotifications()->take(5)->get();
+
+        return view('notes.index', compact(
+            'notes',
+            'labels',
+            'selectedLabelId',
+            'sharedNotes',
+            'unreadNotifications'
+        ));
     }
 
-    /**
-     * Return full details (including labels & images) for a single unlocked note.
-     */
     public function show(Request $request, string $id): JsonResponse
     {
-        $note = $request->user()->notes()
-            ->with(['labels', 'images'])
+        $user = $request->user();
+        $note = Note::accessibleBy($user)
+            ->with(['labels', 'images', 'user:id,name,email'])
             ->findOrFail($id);
 
         return response()->json([
             'status' => 'success',
+            'permission' => $note->permissionFor($user),
             'note' => $note,
         ]);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -90,7 +106,11 @@ class NoteController extends Controller
     public function update(Request $request, string $id): JsonResponse
     {
         $user = $request->user();
-        $note = $user->notes()->findOrFail($id);
+        $note = Note::accessibleBy($user)->findOrFail($id);
+
+        abort_unless($note->canEditBy($user), 403, __('You only have read-only access to this shared note.'));
+
+        $isOwner = $note->user_id === $user->id;
 
         $request->validate([
             'title' => 'nullable|string|max:255',
@@ -110,7 +130,7 @@ class NoteController extends Controller
             'content' => $request->has('content') ? ($request->input('content') ?? '') : $note->content,
         ];
 
-        if ($request->has('is_pinned')) {
+        if ($isOwner && $request->has('is_pinned')) {
             $isPinned = (bool) $request->input('is_pinned');
             $data['is_pinned'] = $isPinned;
             $data['pinned_at'] = $isPinned ? now() : null;
@@ -118,21 +138,25 @@ class NoteController extends Controller
 
         $note->update($data);
 
-        if ($request->has('label_ids') || $request->boolean('sync_labels')) {
+        if ($isOwner && ($request->has('label_ids') || $request->boolean('sync_labels'))) {
             $note->labels()->sync($request->input('label_ids', []));
         }
 
-        $this->storeUploadedImages($request, $note);
+        if ($isOwner) {
+            $this->storeUploadedImages($request, $note);
+        }
+
+        $freshNote = $note->fresh()->load(['labels', 'images']);
+
+        // Phát sự kiện cập nhật theo thời gian thực qua WebSocket cho các thành viên đang mở cùng ghi chú
+        broadcast(new NoteUpdated($freshNote, $user))->toOthers();
 
         return response()->json([
             'status' => 'success',
-            'note' => $note->fresh()->load(['labels', 'images']),
+            'note' => $freshNote,
         ]);
     }
 
-    /**
-     * Delete a single attached image from a note.
-     */
     public function destroyImage(Request $request, string $id, string $imageId): JsonResponse
     {
         $note = $request->user()->notes()->findOrFail($id);

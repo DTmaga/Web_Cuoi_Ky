@@ -21,29 +21,14 @@ class User extends Authenticatable implements MustVerifyEmail
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
-    /**
-     * Allowed values for the global theme preference.
-     *
-     * @var list<string>
-     */
     public const THEMES = ['light', 'dark'];
 
-    /**
-     * Allowed note font sizes mapped to their CSS font-size values.
-     *
-     * @var array<string, string>
-     */
     public const FONT_SIZES = [
         'small' => '0.8rem',
         'medium' => '0.9rem',
         'large' => '1.1rem',
     ];
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
     protected function casts(): array
     {
         return [
@@ -52,11 +37,6 @@ class User extends Authenticatable implements MustVerifyEmail
         ];
     }
 
-    /**
-     * Relative URL of the uploaded avatar, or null when none is set.
-     *
-     * @return Attribute<string|null, never>
-     */
     protected function avatarUrl(): Attribute
     {
         return Attribute::get(
@@ -64,9 +44,6 @@ class User extends Authenticatable implements MustVerifyEmail
         );
     }
 
-    /**
-     * Inline CSS variables that apply the user's note preferences.
-     */
     public function preferenceStyle(): string
     {
         $fontSize = self::FONT_SIZES[$this->font_size] ?? self::FONT_SIZES['medium'];
@@ -79,9 +56,6 @@ class User extends Authenticatable implements MustVerifyEmail
         );
     }
 
-    /**
-     * The default note color, or white when the stored value is not a 6-digit hex color.
-     */
     public function noteBackgroundColor(): string
     {
         $color = (string) $this->default_color;
@@ -89,9 +63,6 @@ class User extends Authenticatable implements MustVerifyEmail
         return preg_match('/^#[0-9a-fA-F]{6}$/', $color) ? $color : '#ffffff';
     }
 
-    /**
-     * Pick a readable text color for the default note color.
-     */
     public function noteTextColor(): string
     {
         $hex = ltrim($this->noteBackgroundColor(), '#');
@@ -115,5 +86,10 @@ class User extends Authenticatable implements MustVerifyEmail
     public function labels(): HasMany
     {
         return $this->hasMany(Label::class);
+    }
+
+    public function receivedShares(): HasMany
+    {
+        return $this->hasMany(SharedNote::class, 'recipient_id');
     }
 }

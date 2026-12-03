@@ -9,7 +9,7 @@
 |---|---|
 | Current stage | Root routing and the account activation/password-reset flows are implemented and covered by feature tests. Labels, attachments, note protection, sharing, real-time collaboration, PWA, and final submission work remain. |
 | Critical specification gaps | The active `.env` settings and real Mailpit delivery were not verified. WebSocket broadcasting is not configured in the project. The schema and other features remain partial. |
-| Verification basis | The auth flow feature tests passed (8 tests, 37 assertions) using a file-based SQLite database named `testing` (ignored by Git). |
+| Verification basis | The feature test suite passed (30 tests, 126 assertions) using a file-based SQLite database named `testing` (ignored by Git). |
 |  |  |
 |  |  |
 | Responsibility | Existing implementation is credited to Hà. "Hà → Tân/Duy" means Hà made the current partial implementation and the named teammate owns completing that item. |
@@ -22,8 +22,8 @@
 | 1.1 | Repository structure and root URL: serve the application at `/`, not a subdirectory. | Complete | `/` serves the authenticated notes dashboard, guests are redirected to login, and the legacy `/home` route redirects to `/`; feature tests cover these behaviors. | Hà |
 | 1.1 | Configure database, mail, WebSocket, and application secrets through environment variables; do not hardcode hosts or ports. | Partial | `.env.example` configures SMTP to the Compose Mailpit service and the database queue. Active `.env` values were not audited. WebSocket broadcasting is not configured; the sample uses `BROADCAST_CONNECTION=log`. | Tân |
 | 1.1 | Use relative URLs for static assets and uploaded media. | Complete | App layout assets use Vite/local assets, remote font/icon CDNs were removed, and the public disk URL is `/storage`. No upload flow currently exists. | Tân |
-| 1.2 | Users schema: unique email, display name, bcrypt password, avatar, verification/reset data, and preferences (font size, note color, theme). | Partial | Basic identity/auth columns and separate theme/font-size/color fields exist. Avatar and the specified schema/features are missing. | Hà → Tân |
-| 1.2 | Notes schema: owner, title/content, pin fields, lock state/password hash, timestamps. | Partial | Owner, title/content, pin fields, timestamps exist. Lock state is missing; migration has a `note_password` string and no verified hashing behavior. | Hà → Tân |
+| 1.2 | Users schema: unique email, display name, bcrypt password, avatar, verification/reset data, and preferences (font size, note color, theme). | Complete | Identity/auth columns, theme/font-size/color fields, and a nullable `avatar_path` (new migration) exist. | Hà → Tân |
+| 1.2 | Notes schema: owner, title/content, pin fields, lock state/password hash, timestamps. | Complete | Added `is_locked` (new migration). `note_password` is cast `hashed` and hidden from JSON; covered by tests. The lock/unlock workflow itself is task 4.1. | Hà → Tân |
 | 1.2 | Image attachment schema: one or more images per note. | Not started | No `note_images` table found. | Duy |
 | 1.2 | Labels and pivot: user-owned labels, many-to-many notes, deleting a label only unlinks it. | Partial | `labels` and `label_note` tables exist. CRUD, model relations, filtering, and deletion behavior are not implemented. | Duy |
 | 1.2 | Shared notes schema: note, owner, registered recipient, permission, and shared timestamp. | Partial | `shared_notes` exists, but recipient is stored as email rather than a user relation; it has generic timestamps, not an explicit `shared_at`. | Duy |
@@ -42,9 +42,9 @@
 | 2.2 | Activation link verifies the account and removes the warning. | Complete | Feature test registers a user, verifies through a signed link, and confirms the warning is gone afterward. | Hà |
 | 2.3 | Login and logout. | Complete | Laravel UI authentication controller/routes are present; runtime was not tested. | Hà |
 | 2.3 | Forgot/reset password by email link or OTP; reset screen updates password and requires manual login afterward. | Complete | Feature test requests a reset link, submits its token, confirms the password changes without authenticating the user, and then logs in manually. | Hà |
-| 2.4 | View/edit profile and upload/update avatar. | Not started | No profile UI or avatar flow found. | Tân |
-| 2.4 | Change account password after verifying current password; confirm the new password twice. | Not started | No change-password feature found. | Tân |
-| 2.4 | Preferences UI and persistence for note font size, default note color, and global light/dark theme. | Partial | User-table columns/defaults exist; settings UI and application behavior were not found. | Tân |
+| 2.4 | View/edit profile and upload/update avatar. | Complete | `/profile` shows name, email and avatar; display name and avatar (JPG/PNG/WebP, max 2 MB) are editable, and the old avatar file is deleted on replace. Feature tests cover it. Requires `php artisan storage:link`. | Tân |
+| 2.4 | Change account password after verifying current password; confirm the new password twice. | Complete | Form on `/profile` requires the current password, confirmation, min 8 characters, and a different new password. The route is throttled and other sessions are signed out after a change. Feature tests cover it. | Tân |
+| 2.4 | Preferences UI and persistence for note font size, default note color, and global light/dark theme. | Complete | `/preferences` saves theme, font size and default color. The layout applies the theme (`data-bs-theme`) and the note font size/color on the dashboard and editor. Browser rendering was not checked. | Tân |
 
 ## Phase 3 — Simple Note Management (Rubric #9–#20, 4.0 pts)
 
@@ -106,10 +106,10 @@
 | 2 | Account activation | 0.25 | Partial | Hà |
 | 3 | User login and logout | 0.25 | Complete | Hà |
 | 4 | Password reset | 0.25 | Complete | Hà |
-| 5 | View profile and avatar | 0.25 | Not started | Tân |
-| 6 | Edit profile and avatar | 0.25 | Not started | Tân |
-| 7 | Change password | 0.25 | Not started | Tân |
-| 8 | User preferences (font size, note color, dark/light theme) | 0.25 | Partial | Hà → Tân |
+| 5 | View profile and avatar | 0.25 | Complete | Tân |
+| 6 | Edit profile and avatar | 0.25 | Complete | Tân |
+| 7 | Change password | 0.25 | Complete | Tân |
+| 8 | User preferences (font size, note color, dark/light theme) | 0.25 | Complete | Tân |
 | 9 | Display notes in List view | 0.25 | Partial | Hà → Duy |
 | 10 | Display notes in Grid view | 0.25 | Complete | Hà |
 | 11 | Create notes (Title and Content only) | 0.25 | Complete | Hà |

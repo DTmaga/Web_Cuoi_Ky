@@ -82,6 +82,14 @@
     .note-card { transition: all 0.2s ease-in-out; cursor: pointer; }
     .note-card:hover { transform: translateY(-3px); box-shadow: 0 .5rem 1rem rgba(0,0,0,.15)!important; }
     textarea { resize: none; }
+
+    /* User preferences: default note color and note font size (set on <body> by the layout) */
+    .note-card { background-color: var(--note-bg, #ffffff); color: var(--note-fg, #212529); }
+    .note-card .text-muted { color: inherit !important; opacity: .75; }
+    .note-card .card-text, #note-content { font-size: var(--note-font-size, 0.9rem); }
+    #noteModal .modal-content { background-color: var(--note-bg, #ffffff); color: var(--note-fg, #212529); }
+    #noteModal .form-control { background-color: transparent; color: inherit; }
+    #noteModal .form-control::placeholder { color: inherit; opacity: .55; }
     .form-control:focus { outline: none; box-shadow: none; }
     
     /* Class CSS này sẽ được JavaScript kích hoạt khi bấm nút List View */

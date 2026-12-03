@@ -9,19 +9,14 @@
 
     <title>{{ config('app.name', 'Laravel') }}</title>
 
-    <!-- Fonts -->
-    <link rel="dns-prefetch" href="//fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=Nunito" rel="stylesheet">
-
     <!-- Scripts -->
     @vite(['resources/sass/app.scss', 'resources/js/app.js'])
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 </head>
 <body>
     <div id="app">
         <nav class="navbar navbar-expand-md navbar-light bg-white shadow-sm">
             <div class="container">
-                <a class="navbar-brand" href="{{ url('/') }}">
+                <a class="navbar-brand" href="{{ route('home', [], false) }}">
                     {{ config('app.name', 'Laravel') }}
                 </a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="{{ __('Toggle navigation') }}">
@@ -40,13 +35,13 @@
                         @guest
                             @if (Route::has('login'))
                                 <li class="nav-item">
-                                    <a class="nav-link" href="{{ route('login') }}">{{ __('Login') }}</a>
+                                    <a class="nav-link" href="{{ route('login', [], false) }}">{{ __('Login') }}</a>
                                 </li>
                             @endif
 
                             @if (Route::has('register'))
                                 <li class="nav-item">
-                                    <a class="nav-link" href="{{ route('register') }}">{{ __('Register') }}</a>
+                                    <a class="nav-link" href="{{ route('register', [], false) }}">{{ __('Register') }}</a>
                                 </li>
                             @endif
                         @else
@@ -56,13 +51,13 @@
                                 </a>
 
                                 <div class="dropdown-menu dropdown-menu-end" aria-labelledby="navbarDropdown">
-                                    <a class="dropdown-item" href="{{ route('logout') }}"
+                                    <a class="dropdown-item" href="{{ route('logout', [], false) }}"
                                        onclick="event.preventDefault();
                                                      document.getElementById('logout-form').submit();">
                                         {{ __('Logout') }}
                                     </a>
 
-                                    <form id="logout-form" action="{{ route('logout') }}" method="POST" class="d-none">
+                                    <form id="logout-form" action="{{ route('logout', [], false) }}" method="POST" class="d-none">
                                         @csrf
                                     </form>
                                 </div>
@@ -74,6 +69,37 @@
         </nav>
 
         <main class="py-4">
+            @auth
+                <div class="container">
+                    @if (session('verified'))
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            {{ __('Your email address has been verified!') }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{{ __('Close') }}"></button>
+                        </div>
+                    @endif
+
+                    @if (! Auth::user()->hasVerifiedEmail())
+                        <div class="alert alert-warning d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 shadow-sm" role="alert">
+                            <div>
+                                <strong>{{ __('Email verification required:') }}</strong>
+                                {{ __('Please verify your email address (:email) using the activation link sent to your inbox.', ['email' => Auth::user()->email]) }}
+                                @if (session('resent'))
+                                    <span class="d-block mt-1 text-success fw-semibold">
+                                        {{ __('A fresh verification link has been sent to your email address.') }}
+                                    </span>
+                                @endif
+                            </div>
+                            <form class="d-inline flex-shrink-0" method="POST" action="{{ route('verification.resend', [], false) }}">
+                                @csrf
+                                <button type="submit" class="btn btn-sm btn-outline-dark">
+                                    {{ __('Resend Verification Email') }}
+                                </button>
+                            </form>
+                        </div>
+                    @endif
+                </div>
+            @endauth
+
             @yield('content')
         </main>
     </div>

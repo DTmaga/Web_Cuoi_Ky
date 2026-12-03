@@ -1,20 +1,21 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\NoteController;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+// Redirect unauthenticated visitors to login; render notes dashboard at root URL when authenticated.
+Route::get('/', [NoteController::class, 'index'])->name('home')->middleware('auth');
 
-// Kích hoạt Auth Routes và bật tính năng gửi email Verify
+// Redirect legacy /home path to the root notes dashboard.
+Route::get('/home', function () {
+    return redirect()->to(route('home', [], false));
+})->middleware('auth');
+
+// Auth routes with email verification enabled.
 Auth::routes(['verify' => true]);
 
-// Khi đăng nhập xong, chuyển hướng thẳng vào danh sách Ghi chú
-Route::get('/home', [NoteController::class, 'index'])->name('home')->middleware(['auth', 'verified']);
-
-// Nhóm các URL dành cho Ghi chú (bắt buộc phải đăng nhập và xác thực email mới được dùng)
-Route::middleware(['auth', 'verified'])->group(function () {
+// Note routes allow unverified authenticated users (warning banner is shown in layout).
+Route::middleware('auth')->group(function () {
     Route::resource('notes', NoteController::class);
 });

@@ -25,3 +25,9 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+.kiro
+.claude
+.agents
+.mcp.json
+boost.json
+opencode.json

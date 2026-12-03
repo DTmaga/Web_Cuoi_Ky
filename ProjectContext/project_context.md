@@ -35,8 +35,8 @@ Develop a web-based **Note Management Application** enabling users to create, or
   * Recover password via email using either a **reset link** or an **OTP** sent to the registered email.
   * Redirect to a new password entry screen. After resetting, the user must **log in manually**.
 * **Profile & Preferences:**
-  * View and Edit profile (including avatar upload/update).
-  * Change password (requires current password).
+  * View and Edit profile (including avatar upload/update). *(Inferred from rubric #5-#6; not described in the spec text.)*
+  * Change password (requires current password). *(Inferred from rubric #7; requiring the current password and typing the new one twice are best-practice assumptions, not spec text.)*
   * **User Preferences Screen:** Allow users to customize note font size, default note colors, and toggle between **Light and Dark themes**.
 
 ### 2.2 Simple Note Management (4.0 Points)
@@ -55,7 +55,7 @@ Develop a web-based **Note Management Application** enabling users to create, or
   * **Default Sort:** Chronological by `creation time` or `last modified time` (newest at the top).
   * **Pinning:** Users can pin notes to the top. Pinned notes always appear above unpinned notes. Multiple pinned notes must be sorted by the **time they were pinned**.
 * **Search Functionality:**
-  * **Live Search:** Trigger search automatically as the user types (use a debounce delay, e.g., `300ms`). **DO NOT** use a "Search" submit button.
+  * **Live Search:** Trigger search automatically as the user types (debouncing is recommended; the spec only gives `300ms` as an example, it is not mandatory). **DO NOT** use a "Search" submit button.
   * **Scope:** Search across both `title` and `content`.
 * **Label Management:**
   * CRUD operations for labels: View all, Add, Rename, Delete.
@@ -68,7 +68,7 @@ Develop a web-based **Note Management Application** enabling users to create, or
 ### 2.3 Advanced Note Management (2.0 Points)
 * **Password-Protected Notes:**
   * Users can lock individual notes with a **note-specific password** (independent of the account password).
-  * **Best Practice UX/Security (Required for full points):**
+  * **Best Practice UX/Security (Required for full points):** *(Derived from spec section 2.5 "Better Approach", not the main description.)*
     * **Enable/Create:** Must enter the note password **twice** for confirmation.
     * **Access:** Prompt a password dialog before allowing **viewing, editing, or deleting** a locked note.
     * **Change Password:** Must verify the **current note password** first, then enter the new password **twice**.
@@ -98,9 +98,16 @@ Develop a web-based **Note Management Application** enabling users to create, or
    * Implement Progressive Web App (PWA) features using Service Workers and a client-side local database (e.g., IndexedDB / LocalStorage).
    * Users must be able to view (and ideally interact with) notes while offline, with automatic **data synchronization** to the backend database (e.g., MySQL) once the internet connection is restored.
 4. **Deployment / Environment Setup (0.5 Points):**
-   * **Option A (Preferred):** Deploy live on a public server with HTTPS and a working database.
-   * **Option B (Alternative):** Containerize the entire stack using `docker-compose.yml` so the instructor can run it with a single command.
-   * **Option C (Fallback):** Provide clean source code + database dump + detailed `readme.txt` instructions.
+   * To earn the 0.5 points, the spec requires deploying the website **and** database online on a public platform (domain name), running without errors and staying operational during the grading period. The rubric's top level also expects **HTTPS**, good performance and high uptime.
+   * **Alternative (if online deployment is not feasible):** `docker-compose`. You must follow the **instructor's guidelines and provided project template**. It is unclear whether this alternative earns the full 0.5 points; confirm with the instructor.
+   * **Fallback (no deployment, no Docker):** The project is still graded, but you must provide clean source code + database files + detailed `readme.txt`. Always use relative URLs and serve at the root URL. Missing/complex setup instructions = -2 points.
+
+### Definition of Done (spec section 2.5)
+The spec's descriptions are not exhaustive. A feature counts as **fully completed** only if it:
+* works as described,
+* includes proper error handling,
+* has no critical security vulnerabilities,
+* follows industry best practices used by comparable services.
 
 ---
 

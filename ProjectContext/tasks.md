@@ -8,20 +8,20 @@
 | Topic | Assessment |
 |---|---|
 | Current stage | Laravel scaffold and basic note CRUD/editor are present. Account management is partial; labels, attachments, note protection, sharing, real-time collaboration, PWA, and final submission work remain. |
-| Critical specification gaps | `/` still shows the public welcome page instead of the notes dashboard. Note routes require both `auth` and `verified`, preventing unverified users from using notes. The schema only partially meets the specification. |
+| Critical specification gaps | `/` is still a public welcome page, which violates the rule that unauthenticated visitors must be redirected to login. Note routes require both `auth` and `verified`, preventing unverified users from using notes. The schema only partially meets the specification. |
 | Verification basis | Status reflects source, migration, and view inspection. “Complete” means implementation was found in source; it was not runtime-tested in this assessment. |
 | Test/tool limitation | PHP and Composer are unavailable in the current terminal, so Laravel tests, migrations, and runtime behavior could not be verified. |
 | Environment privacy | `.env` was not inspected. |
 | Responsibility | Existing implementation is credited to Hà. "Hà → Tân/Duy" means Hà made the current partial implementation and the named teammate owns completing that item. |
-| Status meanings | **Complete** = implementation found; **Partial** = some implementation exists but acceptance criteria are not fully met; **Not started** = no sufficient implementation found. |
+| Status meanings | **Complete** = implementation found; **Partial** = some implementation exists but acceptance criteria are not fully met; **Not started** = no sufficient implementation found; **Chưa kiểm tra** = not audited yet, status unknown. |
 
 ## Phase 1 — Project Setup & Architecture
 
 | ID | Task / acceptance criteria | Status | Evidence / remaining work | Người phụ trách |
 |---|---|---|---|---|
 | 1.1 | Repository structure and root URL: serve the application at `/`, not a subdirectory. | Partial | Laravel structure exists, but `/` currently renders the welcome page rather than the personalized notes dashboard. | Hà → Tân |
-| 1.1 | Configure database, mail, WebSocket, and application secrets through environment variables; do not hardcode hosts or ports. | Not started | `.env` was intentionally not inspected; configuration was not fully audited. | Tân |
-| 1.1 | Use relative URLs for static assets and uploaded media. | Not started | No full audit or upload implementation verified. | Tân |
+| 1.1 | Configure database, mail, WebSocket, and application secrets through environment variables; do not hardcode hosts or ports. | Chưa kiểm tra | `.env` was intentionally not inspected; configuration was not fully audited. | Tân |
+| 1.1 | Use relative URLs for static assets and uploaded media. | Chưa kiểm tra | No full audit or upload implementation verified. | Tân |
 | 1.2 | Users schema: unique email, display name, bcrypt password, avatar, verification/reset data, and preferences (font size, note color, theme). | Partial | Basic identity/auth columns and separate theme/font-size/color fields exist. Avatar and the specified schema/features are missing. | Hà → Tân |
 | 1.2 | Notes schema: owner, title/content, pin fields, lock state/password hash, timestamps. | Partial | Owner, title/content, pin fields, timestamps exist. Lock state is missing; migration has a `note_password` string and no verified hashing behavior. | Hà → Tân |
 | 1.2 | Image attachment schema: one or more images per note. | Not started | No `note_images` table found. | Duy |
@@ -32,7 +32,7 @@
 
 | ID | Task / acceptance criteria | Status | Evidence / remaining work | Người phụ trách |
 |---|---|---|---|---|
-| 2.1 | Unauthenticated users are redirected to login on protected routes. | Complete | Note routes use `auth` middleware. Runtime behavior was not tested. | Hà |
+| 2.1 | Unauthenticated users are redirected to login on protected routes. | Partial | Note routes use `auth` middleware, but `/` is a public welcome page. `/` must redirect to login when unauthenticated and to the notes page when authenticated. Runtime behavior was not tested. | Hà → Tân |
 | 2.1 | Successful login opens the personalized notes dashboard at `/`. | Partial | Login redirects to `/home`; `/` is public and still shows the welcome page. | Hà → Tân |
 | 2.2 | Registration has only email, display name, password, and password confirmation. | Complete | Four fields are present; the display-name field is currently labeled `Name`. | Hà |
 | 2.2 | Hash account passwords with bcrypt before storage. | Complete | Registration uses Laravel `Hash::make`; runtime/configuration was not tested. | Hà |
@@ -59,7 +59,7 @@
 | 3.3 | Attach one or multiple images and show thumbnails on note cards. | Not started | No upload/attachment implementation found. | Duy |
 | 3.4 | Sort newest notes first by creation or last-modified time. | Complete | Query orders by `pinned_at` and then `updated_at` descending. | Hà |
 | 3.4 | Pin/unpin notes; pinned notes stay above unpinned notes and sort by pin time. | Complete | Update endpoint changes pin state/timestamp; listing orders by pin timestamp. Runtime behavior was not tested. | Hà |
-| 3.5 | Live search as the user types, debounced (e.g. 300 ms), with no Search button. | Partial | Client-side live filtering exists but is immediate, not debounced. | Hà |
+| 3.5 | Live search as the user types, debounced (e.g. 300 ms), with no Search button. | Partial | Client-side live filtering exists but is immediate, not debounced. Note: the spec only recommends a delay (e.g. 300 ms); it is not mandatory. | Hà |
 | 3.5 | Search both title and content. | Complete | Filtering uses rendered note text containing title and content. | Hà |
 | 3.6 | Label CRUD: view, create, rename, delete. | Not started | Table exists; no manager or CRUD behavior found. | Duy |
 | 3.6 | Attach/detach zero, one, or multiple labels to notes. | Not started | No model relations or editor controls found. | Duy |
@@ -93,13 +93,10 @@
 
 | ID | Task / acceptance criteria | Status | Evidence / remaining work | Người phụ trách |
 |---|---|---|---|---|
-| 6.1 | Choose one delivery path: public HTTPS deployment with working database; one-command Docker Compose stack; or clean source + database dump + detailed instructions. | Partial | `compose.yaml` exists, but one-command setup and runtime have not been verified; no public deployment was verified. | Duy |
+| 6.1 | Docker Compose fallback: one-command stack following the instructor's guidelines/template. | Partial | `compose.yaml` exists, but one-command setup and runtime have not been verified. | Duy |
+| 6.1 | Public online deployment with working database and HTTPS (needed for rubric #28). | Not started | No public deployment found. | Duy |
 | 6.2 | Audit for unrequested features and hardcoded hosts/ports; clean generated files/caches for submission. | Not started | No complete audit/cleanup performed. | Hà |
-| 6.3 | Produce `Rubrik.docx` with self-assessment, live URL, and test credentials. | Not started | Deliverable not found. | Hà |
-| 6.3 | Package `source/` with clean source (exclude `node_modules`, `vendor`, `.git`, build caches) and SQL dump or `docker-compose.yml`. | Not started | Submission package not prepared. | Hà |
-| 6.3 | Record `demo.mp4` or provide YouTube link: 1080p, all team members, all 28 criteria in order. | Not started | Demo not found. | Hà |
-| 6.3 | Provide `readme.txt` with setup instructions, architecture notes, live URL, and pre-populated test accounts. | Not started | Deliverable not found. | Hà |
-| 6.3 | Zip all required deliverables as `id1_fullname1_id2_fullname2.zip`. | Not started | Archive not found. | Hà |
+| 6.3 | Provide `readme.txt` with setup instructions, architecture notes, live URL, pre-populated test accounts, and any optional features clearly stated. | Not started | Deliverable not found. | Hà |
 
 ## Rubric Progress Summary
 

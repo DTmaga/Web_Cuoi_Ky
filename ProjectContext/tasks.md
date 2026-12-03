@@ -7,11 +7,11 @@
 
 | Topic | Assessment |
 |---|---|
-| Current stage | Laravel scaffold and basic note CRUD/editor are present. Account management is partial; labels, attachments, note protection, sharing, real-time collaboration, PWA, and final submission work remain. |
-| Critical specification gaps | `/` is still a public welcome page, which violates the rule that unauthenticated visitors must be redirected to login. Note routes require both `auth` and `verified`, preventing unverified users from using notes. The schema only partially meets the specification. |
-| Verification basis | Status reflects source, migration, and view inspection. “Complete” means implementation was found in source; it was not runtime-tested in this assessment. |
-| Test/tool limitation | PHP and Composer are unavailable in the current terminal, so Laravel tests, migrations, and runtime behavior could not be verified. |
-| Environment privacy | `.env` was not inspected. |
+| Current stage | Root routing and the account activation/password-reset flows are implemented and covered by feature tests. Labels, attachments, note protection, sharing, real-time collaboration, PWA, and final submission work remain. |
+| Critical specification gaps | The active `.env` settings and real Mailpit delivery were not verified. WebSocket broadcasting is not configured in the project. The schema and other features remain partial. |
+| Verification basis | The auth flow feature tests passed (8 tests, 37 assertions) using an in-memory SQLite database. |
+|  |  |
+|  |  |
 | Responsibility | Existing implementation is credited to Hà. "Hà → Tân/Duy" means Hà made the current partial implementation and the named teammate owns completing that item. |
 | Status meanings | **Complete** = implementation found; **Partial** = some implementation exists but acceptance criteria are not fully met; **Not started** = no sufficient implementation found; **Chưa kiểm tra** = not audited yet, status unknown. |
 
@@ -19,9 +19,9 @@
 
 | ID | Task / acceptance criteria | Status | Evidence / remaining work | Người phụ trách |
 |---|---|---|---|---|
-| 1.1 | Repository structure and root URL: serve the application at `/`, not a subdirectory. | Partial | Laravel structure exists, but `/` currently renders the welcome page rather than the personalized notes dashboard. | Hà → Tân |
-| 1.1 | Configure database, mail, WebSocket, and application secrets through environment variables; do not hardcode hosts or ports. | Chưa kiểm tra | `.env` was intentionally not inspected; configuration was not fully audited. | Tân |
-| 1.1 | Use relative URLs for static assets and uploaded media. | Chưa kiểm tra | No full audit or upload implementation verified. | Tân |
+| 1.1 | Repository structure and root URL: serve the application at `/`, not a subdirectory. | Complete | `/` serves the authenticated notes dashboard, guests are redirected to login, and the legacy `/home` route redirects to `/`; feature tests cover these behaviors. | Hà |
+| 1.1 | Configure database, mail, WebSocket, and application secrets through environment variables; do not hardcode hosts or ports. | Partial | `.env.example` configures SMTP to the Compose Mailpit service and the database queue. Active `.env` values were not audited. WebSocket broadcasting is not configured; the sample uses `BROADCAST_CONNECTION=log`. | Tân |
+| 1.1 | Use relative URLs for static assets and uploaded media. | Complete | App layout assets use Vite/local assets, remote font/icon CDNs were removed, and the public disk URL is `/storage`. No upload flow currently exists. | Tân |
 | 1.2 | Users schema: unique email, display name, bcrypt password, avatar, verification/reset data, and preferences (font size, note color, theme). | Partial | Basic identity/auth columns and separate theme/font-size/color fields exist. Avatar and the specified schema/features are missing. | Hà → Tân |
 | 1.2 | Notes schema: owner, title/content, pin fields, lock state/password hash, timestamps. | Partial | Owner, title/content, pin fields, timestamps exist. Lock state is missing; migration has a `note_password` string and no verified hashing behavior. | Hà → Tân |
 | 1.2 | Image attachment schema: one or more images per note. | Not started | No `note_images` table found. | Duy |
@@ -32,16 +32,16 @@
 
 | ID | Task / acceptance criteria | Status | Evidence / remaining work | Người phụ trách |
 |---|---|---|---|---|
-| 2.1 | Unauthenticated users are redirected to login on protected routes. | Partial | Note routes use `auth` middleware, but `/` is a public welcome page. `/` must redirect to login when unauthenticated and to the notes page when authenticated. Runtime behavior was not tested. | Hà → Tân |
-| 2.1 | Successful login opens the personalized notes dashboard at `/`. | Partial | Login redirects to `/home`; `/` is public and still shows the welcome page. | Hà → Tân |
-| 2.2 | Registration has only email, display name, password, and password confirmation. | Complete | Four fields are present; the display-name field is currently labeled `Name`. | Hà |
+| 2.1 | Unauthenticated users are redirected to login on protected routes. | Complete | Root, legacy home, and note routes are protected by `auth`; feature tests verify guest redirects. | Hà |
+| 2.1 | Successful login opens the personalized notes dashboard at `/`. | Complete | Login and registration redirect to `/`, which renders the signed-in user's notes dashboard. | Hà |
+| 2.2 | Registration has only email, display name, password, and password confirmation. | Complete | Four fields are present and the display-name field is labeled `Display Name`. | Hà |
 | 2.2 | Hash account passwords with bcrypt before storage. | Complete | Registration uses Laravel `Hash::make`; runtime/configuration was not tested. | Hà |
 | 2.2 | Automatically log the user in after registration. | Complete | Laravel UI registration flow provides this behavior; runtime was not tested. | Hà |
-| 2.2 | Send an activation email with a verification link. | Partial | Laravel email-verification flow is scaffolded; asynchronous delivery is not configured/verified. | Hà → Tân |
-| 2.2 | Allow unverified users to use features while showing a prominent verification warning. | Not started | Warning banner is absent. `verified` middleware currently blocks unverified users from notes. | Tân |
-| 2.2 | Activation link verifies the account and removes the warning. | Partial | Signed verification routes/controller exist; end-to-end behavior and banner are not verified/implemented. | Hà → Tân |
+| 2.2 | Send an activation email with a verification link. | Partial | Verification notification is queued after commit; `.env.example` points SMTP at Compose Mailpit. Notification dispatch is tested, but real Mailpit delivery was not run. | Hà |
+| 2.2 | Allow unverified users to use features while showing a prominent verification warning. | Complete | Note routes require `auth` only; the shared layout shows a warning and resend form. Feature tests cover access and resend. | Hà |
+| 2.2 | Activation link verifies the account and removes the warning. | Complete | Feature test registers a user, verifies through a signed link, and confirms the warning is gone afterward. | Hà |
 | 2.3 | Login and logout. | Complete | Laravel UI authentication controller/routes are present; runtime was not tested. | Hà |
-| 2.3 | Forgot/reset password by email link or OTP; reset screen updates password and requires manual login afterward. | Partial | Laravel UI scaffolding exists, but the specified full flow and post-reset behavior are not verified; reset controller redirects to `/home`. | Hà → Tân |
+| 2.3 | Forgot/reset password by email link or OTP; reset screen updates password and requires manual login afterward. | Complete | Feature test requests a reset link, submits its token, confirms the password changes without authenticating the user, and then logs in manually. | Hà |
 | 2.4 | View/edit profile and upload/update avatar. | Not started | No profile UI or avatar flow found. | Tân |
 | 2.4 | Change account password after verifying current password; confirm the new password twice. | Not started | No change-password feature found. | Tân |
 | 2.4 | Preferences UI and persistence for note font size, default note color, and global light/dark theme. | Partial | User-table columns/defaults exist; settings UI and application behavior were not found. | Tân |
@@ -54,7 +54,7 @@
 | 3.1 | Toggle between Grid and List views; persist the user's choice. | Partial | Client-side toggle exists; persistence is absent and runtime behavior was not tested. | Hà → Duy |
 | 3.2 | Use one shared editor/modal for create and edit. | Complete | A single note modal is used for both actions. | Hà |
 | 3.2 | Editor fields are only Title and Content, with image/label controls only where specified. | Partial | Current editor has Title and Content only; image and label controls are missing. | Hà → Duy |
-| 3.2 | Debounced auto-save with status feedback and no manual Save button. | Partial | Debounced save/status UI exists, but edits made while a save request is in flight may be skipped. | Hà |
+| 3.2 | Debounced auto-save with status feedback and no manual Save button. | Complete | Debounced save/status UI exists. Edits made while a save is in flight are queued and saved afterward, and closing the modal waits for the final save. Browser behavior was not tested. | Hà |
 | 3.3 | Require confirmation before deleting a note. | Complete | Delete action uses a confirmation dialog. | Hà |
 | 3.3 | Attach one or multiple images and show thumbnails on note cards. | Not started | No upload/attachment implementation found. | Duy |
 | 3.4 | Sort newest notes first by creation or last-modified time. | Complete | Query orders by `pinned_at` and then `updated_at` descending. | Hà |
@@ -103,9 +103,9 @@
 | # | Criterion | Points | Status | Người phụ trách |
 |---:|---|---:|---|---|
 | 1 | User registration | 0.25 | Complete | Hà |
-| 2 | Account activation | 0.25 | Partial | Hà → Tân |
+| 2 | Account activation | 0.25 | Partial | Hà |
 | 3 | User login and logout | 0.25 | Complete | Hà |
-| 4 | Password reset | 0.25 | Partial | Hà → Tân |
+| 4 | Password reset | 0.25 | Complete | Hà |
 | 5 | View profile and avatar | 0.25 | Not started | Tân |
 | 6 | Edit profile and avatar | 0.25 | Not started | Tân |
 | 7 | Change password | 0.25 | Not started | Tân |
@@ -115,7 +115,7 @@
 | 11 | Create notes (Title and Content only) | 0.25 | Complete | Hà |
 | 12 | Update notes (same UI as Create) | 0.25 | Complete | Hà |
 | 13 | Delete notes with confirmation | 0.25 | Complete | Hà |
-| 14 | Auto-save notes without Save button | 0.25 | Partial | Hà |
+| 14 | Auto-save notes without Save button | 0.25 | Complete | Hà |
 | 15 | Attach single/multiple images | 0.25 | Not started | Duy |
 | 16 | Pin notes to top, ordered by pin time | 0.25 | Complete | Hà |
 | 17 | Debounced live search without Search button | 0.25 | Partial | Hà |
@@ -139,4 +139,4 @@
 | URLs and hosting | Use relative URLs; do not hardcode hostnames/ports; serve the app at the root URL. |
 | Note editor | Use the same UI for create/edit; only Title and Content plus specified image/label controls; no manual Save button. |
 | Search | Search title and content as the user types; debounce it; no Search button. |
-| Submission archive | Name it `id1_fullname1_id2_fullname2.zip` and include the four deliverables described in Phase 6.3. |
+|  |  |

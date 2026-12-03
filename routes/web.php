@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\LabelController;
 use App\Http\Controllers\NoteController;
 use App\Http\Controllers\NotePasswordController;
 use App\Http\Controllers\PreferenceController;
@@ -21,8 +22,15 @@ Auth::routes(['verify' => true]);
 // Note routes allow unverified authenticated users (warning banner is shown in layout).
 Route::middleware('auth')->group(function () {
     Route::resource('notes', NoteController::class)
-        ->only(['index', 'store', 'update', 'destroy'])
+        ->only(['index', 'show', 'store', 'update', 'destroy'])
         ->middleware('note.unlocked');
+
+    Route::delete('/notes/{note}/images/{image}', [NoteController::class, 'destroyImage'])
+        ->name('notes.images.destroy')
+        ->middleware('note.unlocked');
+
+    Route::resource('labels', LabelController::class)
+        ->only(['store', 'update', 'destroy']);
 
     Route::post('/notes/{note}/password', [NotePasswordController::class, 'store'])->name('notes.password.store');
     Route::post('/notes/{note}/lock', [NotePasswordController::class, 'lock'])->name('notes.lock');

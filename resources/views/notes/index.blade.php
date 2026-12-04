@@ -1137,22 +1137,28 @@
         openedLockedNoteId = null;
         window.location.href = activeSection === 'shared' ? '/notes?tab=shared' : '/notes';
     });
-
+let searchDebounceTimer = null;
     function applyFilters() {
-        const q = document.getElementById('live-search').value.toLowerCase().trim();
-        document.querySelectorAll('.my-note-item').forEach(item => {
-            const text = item.innerText.toLowerCase();
-            const itemLabels = (item.dataset.labelIds || '').split(',').filter(Boolean);
-            const matchesSearch = text.includes(q);
-            const matchesLabel = !activeLabelFilter || itemLabels.includes(String(activeLabelFilter));
-            item.style.display = (matchesSearch && matchesLabel) ? '' : 'none';
-        });
+    const q = document.getElementById('live-search').value.toLowerCase().trim();
 
-        document.querySelectorAll('.shared-note-item').forEach(item => {
-            const text = item.innerText.toLowerCase();
-            item.style.display = text.includes(q) ? '' : 'none';
-        });
-    }
+    document.querySelectorAll('.my-note-item').forEach(item => {
+        const body = item.querySelector('.note-open');
+        const title = (body?.dataset.noteTitle || '').toLowerCase();
+        const content = (body?.dataset.noteContent || '').toLowerCase();
+        const itemLabels = (item.dataset.labelIds || '').split(',').filter(Boolean);
+
+        const matchesSearch = !q || title.includes(q) || content.includes(q);
+        const matchesLabel = !activeLabelFilter || itemLabels.includes(String(activeLabelFilter));
+        item.style.display = (matchesSearch && matchesLabel) ? '' : 'none';
+    });
+
+    document.querySelectorAll('.shared-note-item').forEach(item => {
+        const body = item.querySelector('.note-open');
+        const title = (body?.dataset.noteTitle || '').toLowerCase();
+        const content = (body?.dataset.noteContent || '').toLowerCase();
+        item.style.display = (!q || title.includes(q) || content.includes(q)) ? '' : 'none';
+    });
+}
 
     function filterByLabel(labelId) {
         activeLabelFilter = String(labelId || '');
@@ -1165,7 +1171,10 @@
         applyFilters();
     }
 
-    document.getElementById('live-search').addEventListener('input', applyFilters);
+    document.getElementById('live-search').addEventListener('input', () => {
+    clearTimeout(searchDebounceTimer);
+    searchDebounceTimer = setTimeout(applyFilters, 300);
+});
 
     function setView(type) {
         const mode = type === 'list' ? 'list' : 'grid';

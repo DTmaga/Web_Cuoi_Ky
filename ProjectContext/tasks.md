@@ -39,7 +39,7 @@
 | 2.2.1 | Registration has only email, display name, password, and password confirmation. | Complete | Four fields are present and the display-name field is labeled `Display Name`. | Hà |
 | 2.2.2 | Hash account passwords with bcrypt before storage. | Complete | Registration uses Laravel `Hash::make`; runtime/configuration was not tested. | Hà |
 | 2.2.3 | Automatically log the user in after registration. | Complete | Laravel UI registration flow provides this behavior; runtime was not tested. | Hà |
-| 2.2.4 | Send an activation email with a verification link. | Partial | Verification notification is queued after commit; `.env.example` points SMTP at Compose Mailpit. Notification dispatch is tested, but real Mailpit delivery was not run. | Hà |
+| 2.2.4 | Send an activation email with a verification link. | Complete | The active SMTP configuration uses the Compose Mailpit service. The queued notification is dispatched after commit and a real delivery was confirmed in the Mailpit API. The focused activation tests pass 3 tests with 15 assertions. | Tân |
 | 2.2.5 | Allow unverified users to use features while showing a prominent verification warning. | Complete | Note routes require `auth` only; the shared layout shows a warning and resend form. Feature tests cover access and resend. | Hà |
 | 2.2.6 | Activation link verifies the account and removes the warning. | Complete | Feature test registers a user, verifies through a signed link, and confirms the warning is gone afterward. | Hà |
 | 2.3.1 | Login and logout. | Complete | Laravel UI authentication controller/routes are present; runtime was not tested. | Hà |
@@ -105,7 +105,7 @@
 | Rubric | Task ID | Criterion | Points | Status | Người phụ trách |
 |---:|---|---|---:|---|---|
 | 1 | 2.2.1–2.2.3 | User registration | 0.25 | Complete | Hà |
-| 2 | 2.2.4–2.2.6 | Account activation | 0.25 | Partial | Hà |
+| 2 | 2.2.4–2.2.6 | Account activation | 0.25 | Complete | Hà → Tân |
 | 3 | 2.1.1–2.1.2, 2.3.1 | User login and logout | 0.25 | Complete | Hà |
 | 4 | 2.3.2 | Password reset | 0.25 | Complete | Hà |
 | 5 | 2.4.1 | View profile and avatar | 0.25 | Complete | Tân |

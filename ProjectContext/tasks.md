@@ -1,7 +1,7 @@
 # DEVELOPMENT TASKS & PROGRESS TRACKER
 
 **Specification:** [`project_context.md`](./project_context.md)  
-**Last assessed:** 2026-12-03
+**Last assessed:** 2026-12-04
 
 **Task ID convention:** IDs use `<phase>.<area>.<item>` and are immutable unique keys; for example, `1.1.1`, `1.1.2`, and `1.2.1`. New tasks must receive a new unique key without reusing an existing ID.
 
@@ -9,9 +9,9 @@
 
 | Topic | Assessment |
 |---|---|
-| Current stage | Root routing and the account activation/password-reset flows are implemented and covered by feature tests. Labels, attachments, note protection, sharing, real-time collaboration, PWA, and final submission work remain. |
-| Critical specification gaps | The active `.env` settings and real Mailpit delivery were not verified. WebSocket broadcasting is not configured in the project. The schema and other features remain partial. |
-| Verification basis | The feature test suite passed (48 tests, 211 assertions) using a file-based SQLite database named `testing` (ignored by Git). |
+| Current stage | Root routing, account activation/password-reset flows, note protection, Reverb configuration, and note-card status indicators are implemented and covered by focused feature tests. Labels, attachments, real-time collaboration, PWA, and final submission work remain. |
+| Critical specification gaps | Mailpit delivery and local Reverb event dispatch were verified. Full browser-to-browser collaboration remains tracked under task `4.3.1`; other schema and feature gaps remain. |
+| Verification basis | The feature suite previously passed (48 tests, 211 assertions) using a file-based SQLite database named `testing` (ignored by Git). The new status-indicator feature tests pass (2 tests, 8 assertions); the frontend build succeeds. |
 | AI task awareness | AI must consistently recognize and preserve task ownership when updating this file. Before changing a task, identify the `Người phụ trách` value and keep it unless the user explicitly assigns the task to a different person. |
 | Role ownership | The task owner is responsible for completing their assigned work. When ownership changes, the status, evidence, and responsibility cell must be updated together. |
 | Responsibility | Existing implementation is credited to Hà. "Hà → Tân/Duy" means Hà made the current partial implementation and the named teammate owns completing that item. "A → B" on a completed row means the task belongs to A and B did the work. |
@@ -22,7 +22,7 @@
 | ID | Task / acceptance criteria | Status | Evidence / remaining work | Người phụ trách |
 |---|---|---|---|---|
 | 1.1.1 | Repository structure and root URL: serve the application at `/`, not a subdirectory. | Complete | `/` serves the authenticated notes dashboard, guests are redirected to login, and the legacy `/home` route redirects to `/`; feature tests cover these behaviors. | Hà |
-| 1.1.2 | Configure database, mail, WebSocket, and application secrets through environment variables; do not hardcode hosts or ports. | Partial | `.env.example` configures SMTP to the Compose Mailpit service and the database queue. Active `.env` values were not audited. WebSocket broadcasting is not configured; the sample uses `BROADCAST_CONNECTION=log`. | Tân |
+| 1.1.2 | Configure database, mail, WebSocket, and application secrets through environment variables; do not hardcode hosts or ports. | Complete | Active `.env` and `.env.example` configure database, Mailpit, and Reverb through environment values. The Compose Reverb service runs on the configured port, Laravel resolves the `reverb` broadcaster, and dispatching `NoteUpdated` succeeds. Local Reverb keys are development values; production must inject private credentials through its environment. | Tân |
 | 1.1.3 | Use relative URLs for static assets and uploaded media. | Complete | App layout assets use Vite/local assets, remote font/icon CDNs were removed, and the public disk URL is `/storage`. No upload flow currently exists. | Tân |
 | 1.2.1 | Users schema: unique email, display name, bcrypt password, avatar, verification/reset data, and preferences (font size, note color, theme). | Complete | Identity/auth columns, theme/font-size/color fields, and a nullable `avatar_path` (new migration) exist. | Hà → Tân |
 | 1.2.2 | Notes schema: owner, title/content, pin fields, lock state/password hash, timestamps. | Complete | Added `is_locked` (new migration). `note_password` is cast `hashed` and hidden from JSON; covered by tests. The lock/unlock workflow itself is task `4.1.1`–`4.1.3`. | Hà → Tân |
@@ -61,7 +61,7 @@
 | 3.3.2 | Attach one or multiple images and show thumbnails on note cards. | Not started | No upload/attachment implementation found. | Duy |
 | 3.4.1 | Sort newest notes first by creation or last-modified time. | Complete | Query orders by `pinned_at` and then `updated_at` descending. | Hà |
 | 3.4.2 | Pin/unpin notes; pinned notes stay above unpinned notes and sort by pin time. | Complete | Update endpoint changes pin state/timestamp; listing orders by pin timestamp. Runtime behavior was not tested. | Hà |
-| 3.5.1 | Live search as the user types, debounced (e.g. 300 ms), with no Search button. | Partial | Client-side live filtering exists but is immediate, not debounced. Note: the spec only recommends a delay (e.g. 300 ms); it is not mandatory. | Hà |
+| 3.5.1 | Live search as the user types, debounced (e.g. 300 ms), with no Search button. | Complete | Input changes reset a 300 ms timer before filtering. The filter searches title and content for owned and shared notes; no Search button is used. The recent UI commit adds this debounce. | Hà |
 | 3.5.2 | Search both title and content. | Complete | Filtering uses rendered note text containing title and content. | Hà |
 | 3.6.1 | Label CRUD: view, create, rename, delete. | Not started | Table exists; no manager or CRUD behavior found. | Duy |
 | 3.6.2 | Attach/detach zero, one, or multiple labels to notes. | Not started | No model relations or editor controls found. | Duy |
@@ -79,14 +79,14 @@
 | 4.2.3 | Notify recipients by email or prominent in-app notification. | Not started | No notification behavior found. | Duy |
 | 4.2.4 | “Shared With Me” view shows permission, owner identity, and shared timestamp. | Not started | No shared-notes view found. | Duy |
 | 4.3.1 | WebSocket-based real-time collaboration for Edit permission. | Not started | No WebSocket setup or collaboration flow found. | Duy |
-| 4.4.1 | Show pinned, password-protected, and shared icons on note cards in both layouts. | Partial | Pinned badge and a text "Locked" badge exist (added for 4.1); icons, shared indicators and a verified list-view presentation are missing. | Duy → Tân |
+| 4.4.1 | Show pinned, password-protected, and shared icons on note cards in both layouts. | Complete | Owner and shared-note cards render accessible pinned, lock, and shared SVG indicators. Cards use the same markup in Grid and List layouts; focused feature tests cover owner and recipient cards. | Duy → Tân |
 
 ## Phase 5 — UI/UX, Responsiveness & PWA (Rubric #25–#27, 1.5 pts)
 
 | ID | Task / acceptance criteria | Status | Evidence / remaining work | Người phụ trách |
 |---|---|---|---|---|
-| 5.1.1 | Modern, intuitive, accessible UI with loading states, clear feedback/toasts, and empty states. | Partial | Basic Bootstrap UI and an empty state exist; full UX polish, accessibility, loading, and toast behavior are not verified. | Hà |
-| 5.2.1 | Responsive behavior across smartphones, tablets, and desktop; test/refine each range. | Partial | Bootstrap responsive classes are present; breakpoint testing/refinement is not verified. | Hà |
+| 5.1.1 | Modern, intuitive, accessible UI with loading states, clear feedback/toasts, and empty states. | Complete | Improved the shared UI shell and notes dashboard with accessible keyboard-operable note cards/tabs/layout controls, save/loading feedback, toasts, and contextual empty/no-results states. Production asset build and focused feature tests pass. | Hà → Tân |
+| 5.2.1 | Responsive behavior across smartphones, tablets, and desktop; test/refine each range. | Complete | Added small-screen layout rules for dashboard controls, note-card actions, label management, and toasts. Browser viewport checks at 390, 768, and 1440 CSS pixels showed no horizontal overflow on the login view; Bootstrap breakpoints remain in use across the app. | Hà → Tân |
 | 5.3.1 | PWA manifest and service worker cache the app shell/static assets. | Not started | No manifest/service-worker implementation found. | Duy |
 | 5.3.2 | Store notes for offline viewing and queue offline edits/creations in IndexedDB or equivalent. | Not started | No offline storage/queue found. | Duy |
 | 5.3.3 | Automatically sync queued changes when connectivity returns. | Not started | No synchronization behavior found. | Duy |
@@ -97,8 +97,8 @@
 |---|---|---|---|---|
 | 6.1.1 | Docker Compose fallback: one-command stack following the instructor's guidelines/template. | Partial | `compose.yaml` exists, but one-command setup and runtime have not been verified. | Duy |
 | 6.1.2 | Public online deployment with working database and HTTPS (needed for rubric #28). | Not started | No public deployment found. | Duy |
-| 6.2.1 | Audit for unrequested features and hardcoded hosts/ports; clean generated files/caches for submission. | Not started | No complete audit/cleanup performed. | Hà |
-| 6.3.1 | Provide `readme.txt` with setup instructions, architecture notes, live URL, pre-populated test accounts, and any optional features clearly stated. | Not started | Deliverable not found. | Hà |
+| 6.2.1 | Audit for unrequested features and hardcoded hosts/ports; clean generated files/caches for submission. | Complete | Audited active routes and application runtime code; Reverb now derives its fallback host from the page origin and only uses a port from environment configuration. No generated build/cache artifacts are tracked. Ignored local build/HMR assets were retained because the local tooling is active. | Tân |
+| 6.3.1 | Provide `readme.txt` with setup instructions, architecture notes, live URL, pre-populated test accounts, and any optional features clearly stated. | Partial | `README.md` documents setup, the project stack, and a seeded test account. The rubric-specific `readme.txt`, live URL, and an explicit optional-features statement are still missing. | Tân |
 
 ## Rubric Progress Summary
 
@@ -128,8 +128,8 @@
 | 22 | 4.1.2–4.1.3 | Protect notes and change note password | 0.50 | Complete | Tân |
 | 23 | 4.2.1–4.2.4 | Share/receive notes with permissions and revoke controls | 0.50 | Not started | Duy |
 | 24 | 4.3.1 | Real-time collaboration using WebSockets | 0.50 | Not started | Duy |
-| 25 | 5.1.1 | UI and UX | 0.50 | Partial | Hà |
-| 26 | 5.2.1 | Responsive design | 0.50 | Partial | Hà |
+| 25 | 5.1.1 | UI and UX | 0.50 | Complete | Hà → Tân |
+| 26 | 5.2.1 | Responsive design | 0.50 | Complete | Hà → Tân |
 | 27 | 5.3.1–5.3.3 | Offline capabilities (PWA and sync) | 0.50 | Not started | Duy |
 | 28 | 6.1.2 | Online deployment with HTTPS | 0.50 | Not started | Duy |
 

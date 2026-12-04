@@ -488,6 +488,7 @@
     .note-status-shared { color: #087990; background: rgba(13, 202, 240, .18); }
 </style>
 
+<script src="/js/offline-notes.js"></script>
 <script>
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
     const VIEW_STORAGE_KEY = 'notes_view_mode';
@@ -509,7 +510,7 @@
         if (el) {
             statusMessage.textContent = message;
             el.classList.toggle('text-danger', message.toLowerCase().includes('failed'));
-            el.classList.toggle('text-success', message === 'Saved');
+            el.classList.toggle('text-success', message === 'Saved' || message.includes('offline'));
         }
         if (spinner) {
             const isLoading = ['Saving...', 'Uploading images...', 'Removing image...'].includes(message);
@@ -549,7 +550,7 @@
     // Lắng nghe WebSocket thời gian thực cho ghi chú đang mở
     function subscribeToNoteChannel(noteId) {
         leaveNoteChannel();
-        if (!noteId || !window.Echo) return;
+        if (!noteId || !window.Echo || !navigator.onLine) return;
 
         subscribedNoteChannel = `notes.${noteId}`;
         window.Echo.private(subscribedNoteChannel)
@@ -565,7 +566,7 @@
                 }
 
                 const editorName = payload.editor?.name || 'Collaborator';
-                setStatus(`<span class="text-success fw-semibold">Updated live by ${editorName}</span>`);
+                setStatus(`Updated live by ${editorName}`);
             });
 
         const indicator = document.getElementById('realtime-indicator');
@@ -605,6 +606,10 @@
     async function removeAttachedImage(imageId) {
         const noteId = document.getElementById('note-id').value;
         if (!noteId || !imageId || currentPermission !== 'owner') return;
+        if (!navigator.onLine) {
+            window.showAppToast?.('Removing images requires an Internet connection.', 'warning');
+            return;
+        }
 
         setStatus('Removing image...');
         try {
@@ -708,6 +713,33 @@
         }
     }
 
+    async function saveOfflineFallback(idInput, title, content, selectedLabels, hasFiles) {
+        if (!window.OfflineNotes) {
+            setStatus('Save failed');
+            return;
+        }
+        if (hasFiles) {
+            window.showAppToast?.('Image uploads require Internet; text and labels were saved offline.', 'warning');
+        }
+        try {
+            const offlineNote = await window.OfflineNotes.saveNoteOffline({
+                id: idInput.value,
+                title,
+                content,
+                labelIds: selectedLabels,
+                permission: currentPermission,
+                ownerName: document.getElementById('collab-info')?.textContent || ''
+            });
+            if (offlineNote?.id && !idInput.value) {
+                idInput.value = offlineNote.id;
+            }
+            setStatus('Saved offline (queued)');
+        } catch (offlineErr) {
+            console.error(offlineErr);
+            setStatus('Offline save failed');
+        }
+    }
+
     async function performSave() {
         if (currentPermission === 'read') return;
 
@@ -724,6 +756,13 @@
 
         if (!idInput.value && title.trim() === '' && content.trim() === '' && !hasFiles && selectedLabels.length === 0) {
             setStatus('Ready');
+            return;
+        }
+
+        // Nếu đang mất mạng -> lưu ngay vào IndexedDB & hàng đợi đồng bộ
+        if (!navigator.onLine) {
+            if (hasFiles) imagesInput.value = '';
+            await saveOfflineFallback(idInput, title, content, selectedLabels, hasFiles);
             return;
         }
 
@@ -771,7 +810,11 @@
             setStatus(hasPendingSave ? 'Saving...' : 'Saved');
         } catch (err) {
             console.error(err);
-            setStatus('Save failed');
+            if (!navigator.onLine) {
+                await saveOfflineFallback(idInput, title, content, selectedLabels, hasFiles);
+            } else {
+                setStatus('Save failed');
+            }
         }
     }
 
@@ -793,54 +836,72 @@
         cb.addEventListener('change', scheduleAutoSave);
     });
 
-    document.querySelectorAll('.note-open').forEach(el => {
-        el.addEventListener('click', () => {
-            const permission = el.dataset.notePermission || 'owner';
-            const ownerName = el.dataset.noteOwner || '';
+    window.bindNoteCardEvents = function () {
+        document.querySelectorAll('.note-open').forEach(el => {
+            if (el.dataset.bound === '1') return;
+            el.dataset.bound = '1';
 
-            if (el.dataset.noteLocked === '1') {
-                promptNotePassword('unlock', el.dataset.noteId, async data => {
-                    openedLockedNoteId = data.note.id;
-                    try {
-                        const res = await fetch(`/notes/${data.note.id}`, {
-                            headers: { 'Accept': 'application/json' }
-                        });
-                        const fullData = res.ok ? await res.json() : data;
-                        const note = fullData.note || data.note;
-                        const labelIds = (note.labels || []).map(l => l.id);
-                        openNoteModal(note.id, note.title ?? '', note.content ?? '', labelIds, note.images || [], permission, ownerName);
-                    } catch (_) {
-                        openNoteModal(data.note.id, data.note.title ?? '', data.note.content ?? '', [], [], permission, ownerName);
+            el.addEventListener('click', () => {
+                const permission = el.dataset.notePermission || 'owner';
+                const ownerName = el.dataset.noteOwner || '';
+
+                if (el.dataset.noteLocked === '1') {
+                    if (!navigator.onLine) {
+                        window.showAppToast?.('Password-protected notes cannot be unlocked while offline.', 'warning');
+                        return;
                     }
-                });
-                return;
-            }
-            const labels = JSON.parse(el.dataset.noteLabels || '[]');
-            const images = JSON.parse(el.dataset.noteImages || '[]');
-            openNoteModal(el.dataset.noteId, el.dataset.noteTitle, el.dataset.noteContent, labels, images, permission, ownerName);
-        });
-        el.addEventListener('keydown', event => {
-            if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault();
-                el.click();
-            }
-        });
-    });
+                    promptNotePassword('unlock', el.dataset.noteId, async data => {
+                        openedLockedNoteId = data.note.id;
+                        try {
+                            const res = await fetch(`/notes/${data.note.id}`, {
+                                headers: { 'Accept': 'application/json' }
+                            });
+                            const fullData = res.ok ? await res.json() : data;
+                            const note = fullData.note || data.note;
+                            const labelIds = (note.labels || []).map(l => l.id);
+                            openNoteModal(note.id, note.title ?? '', note.content ?? '', labelIds, note.images || [], permission, ownerName);
+                        } catch (_) {
+                            openNoteModal(data.note.id, data.note.title ?? '', data.note.content ?? '', [], [], permission, ownerName);
+                        }
+                    });
+                    return;
+                }
+                const labels = JSON.parse(el.dataset.noteLabels || '[]');
+                const images = JSON.parse(el.dataset.noteImages || '[]');
+                openNoteModal(el.dataset.noteId, el.dataset.noteTitle, el.dataset.noteContent, labels, images, permission, ownerName);
+            });
 
-    document.querySelectorAll('.note-delete').forEach(el => {
-        el.addEventListener('click', () => {
-            const card = el.closest('.note-card');
-            const isLocked = card.querySelector('.note-open').dataset.noteLocked === '1';
-            if (isLocked) {
-                promptNotePassword('unlock', el.dataset.noteId, async () => {
-                    const isDeleted = await confirmDelete(el.dataset.noteId);
-                    if (!isDeleted) await relockNote(el.dataset.noteId);
-                });
-                return;
-            }
-            confirmDelete(el.dataset.noteId);
+            el.addEventListener('keydown', event => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    el.click();
+                }
+            });
         });
-    });
+
+        document.querySelectorAll('.note-delete').forEach(el => {
+            if (el.dataset.bound === '1') return;
+            el.dataset.bound = '1';
+
+            el.addEventListener('click', () => {
+                const card = el.closest('.note-card');
+                const isLocked = card.querySelector('.note-open').dataset.noteLocked === '1';
+                if (isLocked) {
+                    if (!navigator.onLine) {
+                        window.showAppToast?.('Password-protected notes cannot be deleted while offline.', 'warning');
+                        return;
+                    }
+                    promptNotePassword('unlock', el.dataset.noteId, async () => {
+                        const isDeleted = await confirmDelete(el.dataset.noteId);
+                        if (!isDeleted) await relockNote(el.dataset.noteId);
+                    });
+                    return;
+                }
+                confirmDelete(el.dataset.noteId);
+            });
+        });
+    };
+    window.bindNoteCardEvents();
 
     document.querySelectorAll('.note-password-action').forEach(el => {
         el.addEventListener('click', () => {
@@ -1214,37 +1275,59 @@
         await saveNoteNow();
         await relockNote(openedLockedNoteId);
         openedLockedNoteId = null;
+
+        if (!navigator.onLine) {
+            if (activeSection === 'shared') {
+                const editedId = document.getElementById('note-id').value;
+                const sharedCard = document.querySelector(`.shared-note-item .note-open[data-note-id="${editedId}"]`);
+                if (sharedCard && currentPermission === 'edit') {
+                    const updatedTitle = document.getElementById('note-title').value;
+                    const updatedContent = document.getElementById('note-content').value;
+                    sharedCard.dataset.noteTitle = updatedTitle;
+                    sharedCard.dataset.noteContent = updatedContent;
+                    const titleEl = sharedCard.querySelector('.card-title');
+                    const textEl = sharedCard.querySelector('.card-text');
+                    if (titleEl) titleEl.textContent = updatedTitle || 'Untitled';
+                    if (textEl) textEl.textContent = updatedContent;
+                }
+            } else if (window.OfflineNotes) {
+                await window.OfflineNotes.renderOfflineNotesToDOM();
+            }
+            return;
+        }
+
         window.location.href = activeSection === 'shared' ? '/notes?tab=shared' : '/notes';
     });
-let searchDebounceTimer = null;
+
+    let searchDebounceTimer = null;
     function applyFilters() {
-    const q = document.getElementById('live-search').value.toLowerCase().trim();
+        const q = document.getElementById('live-search').value.toLowerCase().trim();
 
         const myNoteItems = Array.from(document.querySelectorAll('.my-note-item'));
         myNoteItems.forEach(item => {
-        const body = item.querySelector('.note-open');
-        const title = (body?.dataset.noteTitle || '').toLowerCase();
-        const content = (body?.dataset.noteContent || '').toLowerCase();
-        const itemLabels = (item.dataset.labelIds || '').split(',').filter(Boolean);
+            const body = item.querySelector('.note-open');
+            const title = (body?.dataset.noteTitle || '').toLowerCase();
+            const content = (body?.dataset.noteContent || '').toLowerCase();
+            const itemLabels = (item.dataset.labelIds || '').split(',').filter(Boolean);
 
-        const matchesSearch = !q || title.includes(q) || content.includes(q);
-        const matchesLabel = !activeLabelFilter || itemLabels.includes(String(activeLabelFilter));
-        item.style.display = (matchesSearch && matchesLabel) ? '' : 'none';
-    });
+            const matchesSearch = !q || title.includes(q) || content.includes(q);
+            const matchesLabel = !activeLabelFilter || itemLabels.includes(String(activeLabelFilter));
+            item.style.display = (matchesSearch && matchesLabel) ? '' : 'none';
+        });
 
-    const sharedNoteItems = Array.from(document.querySelectorAll('.shared-note-item'));
-    sharedNoteItems.forEach(item => {
-        const body = item.querySelector('.note-open');
-        const title = (body?.dataset.noteTitle || '').toLowerCase();
-        const content = (body?.dataset.noteContent || '').toLowerCase();
-        item.style.display = (!q || title.includes(q) || content.includes(q)) ? '' : 'none';
-    });
+        const sharedNoteItems = Array.from(document.querySelectorAll('.shared-note-item'));
+        sharedNoteItems.forEach(item => {
+            const body = item.querySelector('.note-open');
+            const title = (body?.dataset.noteTitle || '').toLowerCase();
+            const content = (body?.dataset.noteContent || '').toLowerCase();
+            item.style.display = (!q || title.includes(q) || content.includes(q)) ? '' : 'none';
+        });
 
-    const hasVisibleMyNotes = myNoteItems.some(item => item.style.display !== 'none');
-    const hasVisibleSharedNotes = sharedNoteItems.some(item => item.style.display !== 'none');
-    document.getElementById('my-notes-no-results')?.classList.toggle('d-none', myNoteItems.length === 0 || hasVisibleMyNotes);
-    document.getElementById('shared-notes-no-results')?.classList.toggle('d-none', sharedNoteItems.length === 0 || hasVisibleSharedNotes);
-}
+        const hasVisibleMyNotes = myNoteItems.some(item => item.style.display !== 'none');
+        const hasVisibleSharedNotes = sharedNoteItems.some(item => item.style.display !== 'none');
+        document.getElementById('my-notes-no-results')?.classList.toggle('d-none', myNoteItems.length === 0 || hasVisibleMyNotes);
+        document.getElementById('shared-notes-no-results')?.classList.toggle('d-none', sharedNoteItems.length === 0 || hasVisibleSharedNotes);
+    }
 
     function filterByLabel(labelId) {
         activeLabelFilter = String(labelId || '');
@@ -1317,7 +1400,7 @@ let searchDebounceTimer = null;
     });
 
     async function relockNote(id) {
-        if (!id) return;
+        if (!id || !navigator.onLine) return;
         try {
             await fetch(`/notes/${id}/lock`, {
                 method: 'POST',
@@ -1331,6 +1414,19 @@ let searchDebounceTimer = null;
     async function confirmDelete(id) {
         if (!confirm("Are you sure you want to delete this note? This action cannot be undone.")) {
             return false;
+        }
+
+        if (!navigator.onLine && window.OfflineNotes) {
+            try {
+                await window.OfflineNotes.deleteNoteOffline(id);
+                await window.OfflineNotes.renderOfflineNotesToDOM();
+                window.showAppToast?.('Note deleted offline. Will sync when reconnected.', 'warning');
+                return true;
+            } catch (err) {
+                console.error(err);
+                window.showAppToast?.('Could not delete note offline.', 'danger');
+                return false;
+            }
         }
 
         try {

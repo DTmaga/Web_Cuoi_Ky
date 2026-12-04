@@ -1,0 +1,18 @@
+{
+  "name": "Notes App - Web Cuối Kỳ",
+  "short_name": "Notes",
+  "description": "Ứng dụng ghi chú hỗ trợ làm việc và đồng bộ ngoại tuyến",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0d6efd",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

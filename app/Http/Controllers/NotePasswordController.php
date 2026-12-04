@@ -12,9 +12,6 @@ class NotePasswordController extends Controller
 {
     private const PASSWORD_RULES = ['required', 'string', 'min:6', 'max:255', 'confirmed'];
 
-    /**
-     * Enable password protection on an unprotected note.
-     */
     public function store(Request $request, string $note): JsonResponse
     {
         $note = $this->findOwnedNote($request, $note);
@@ -33,12 +30,9 @@ class NotePasswordController extends Controller
         return $this->noteState($note);
     }
 
-    /**
-     * Verify the note password and unlock the note for the current session.
-     */
     public function unlock(Request $request, string $note): JsonResponse
     {
-        $note = $this->findOwnedNote($request, $note);
+        $note = Note::accessibleBy($request->user())->findOrFail($note);
 
         $request->validate(['password' => ['required', 'string']]);
 
@@ -58,19 +52,13 @@ class NotePasswordController extends Controller
         ]);
     }
 
-    /**
-     * Lock the note again for this session.
-     */
     public function lock(Request $request, string $note): JsonResponse
     {
-        $this->findOwnedNote($request, $note)->lockForSession();
+        Note::accessibleBy($request->user())->findOrFail($note)->lockForSession();
 
         return response()->json(['status' => 'success']);
     }
 
-    /**
-     * Change the note password after verifying the current one.
-     */
     public function update(Request $request, string $note): JsonResponse
     {
         $note = $this->findLockedNote($request, $note);
@@ -87,9 +75,6 @@ class NotePasswordController extends Controller
         return $this->noteState($note);
     }
 
-    /**
-     * Disable password protection after verifying the current password.
-     */
     public function destroy(Request $request, string $note): JsonResponse
     {
         $note = $this->findLockedNote($request, $note);

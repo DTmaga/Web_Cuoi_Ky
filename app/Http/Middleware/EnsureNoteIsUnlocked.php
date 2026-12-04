@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Note;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -19,7 +20,7 @@ class EnsureNoteIsUnlocked
             return $next($request);
         }
 
-        $note = $request->user()->notes()->findOrFail($noteId);
+        $note = Note::accessibleBy($request->user())->findOrFail($noteId);
 
         if (! $note->isUnlockedForSession()) {
             return response()->json([

@@ -3,6 +3,8 @@
 **Specification:** [`project_context.md`](./project_context.md)  
 **Last assessed:** 2026-12-03
 
+**Task ID convention:** IDs use `<phase>.<area>.<item>` and are immutable unique keys; for example, `1.1.1`, `1.1.2`, and `1.2.1`. New tasks must receive a new unique key without reusing an existing ID.
+
 ## Assessment Notes
 
 | Topic | Assessment |
@@ -19,117 +21,117 @@
 
 | ID | Task / acceptance criteria | Status | Evidence / remaining work | Người phụ trách |
 |---|---|---|---|---|
-| 1.1 | Repository structure and root URL: serve the application at `/`, not a subdirectory. | Complete | `/` serves the authenticated notes dashboard, guests are redirected to login, and the legacy `/home` route redirects to `/`; feature tests cover these behaviors. | Hà |
-| 1.1 | Configure database, mail, WebSocket, and application secrets through environment variables; do not hardcode hosts or ports. | Partial | `.env.example` configures SMTP to the Compose Mailpit service and the database queue. Active `.env` values were not audited. WebSocket broadcasting is not configured; the sample uses `BROADCAST_CONNECTION=log`. | Tân |
-| 1.1 | Use relative URLs for static assets and uploaded media. | Complete | App layout assets use Vite/local assets, remote font/icon CDNs were removed, and the public disk URL is `/storage`. No upload flow currently exists. | Tân |
-| 1.2 | Users schema: unique email, display name, bcrypt password, avatar, verification/reset data, and preferences (font size, note color, theme). | Complete | Identity/auth columns, theme/font-size/color fields, and a nullable `avatar_path` (new migration) exist. | Hà → Tân |
-| 1.2 | Notes schema: owner, title/content, pin fields, lock state/password hash, timestamps. | Complete | Added `is_locked` (new migration). `note_password` is cast `hashed` and hidden from JSON; covered by tests. The lock/unlock workflow itself is task 4.1. | Hà → Tân |
-| 1.2 | Image attachment schema: one or more images per note. | Not started | No `note_images` table found. | Duy |
-| 1.2 | Labels and pivot: user-owned labels, many-to-many notes, deleting a label only unlinks it. | Partial | `labels` and `label_note` tables exist. CRUD, model relations, filtering, and deletion behavior are not implemented. | Duy |
-| 1.2 | Shared notes schema: note, owner, registered recipient, permission, and shared timestamp. | Partial | `shared_notes` exists, but recipient is stored as email rather than a user relation; it has generic timestamps, not an explicit `shared_at`. | Duy |
+| 1.1.1 | Repository structure and root URL: serve the application at `/`, not a subdirectory. | Complete | `/` serves the authenticated notes dashboard, guests are redirected to login, and the legacy `/home` route redirects to `/`; feature tests cover these behaviors. | Hà |
+| 1.1.2 | Configure database, mail, WebSocket, and application secrets through environment variables; do not hardcode hosts or ports. | Partial | `.env.example` configures SMTP to the Compose Mailpit service and the database queue. Active `.env` values were not audited. WebSocket broadcasting is not configured; the sample uses `BROADCAST_CONNECTION=log`. | Tân |
+| 1.1.3 | Use relative URLs for static assets and uploaded media. | Complete | App layout assets use Vite/local assets, remote font/icon CDNs were removed, and the public disk URL is `/storage`. No upload flow currently exists. | Tân |
+| 1.2.1 | Users schema: unique email, display name, bcrypt password, avatar, verification/reset data, and preferences (font size, note color, theme). | Complete | Identity/auth columns, theme/font-size/color fields, and a nullable `avatar_path` (new migration) exist. | Hà → Tân |
+| 1.2.2 | Notes schema: owner, title/content, pin fields, lock state/password hash, timestamps. | Complete | Added `is_locked` (new migration). `note_password` is cast `hashed` and hidden from JSON; covered by tests. The lock/unlock workflow itself is task `4.1.1`–`4.1.3`. | Hà → Tân |
+| 1.2.3 | Image attachment schema: one or more images per note. | Not started | No `note_images` table found. | Duy |
+| 1.2.4 | Labels and pivot: user-owned labels, many-to-many notes, deleting a label only unlinks it. | Partial | `labels` and `label_note` tables exist. CRUD, model relations, filtering, and deletion behavior are not implemented. | Duy |
+| 1.2.5 | Shared notes schema: note, owner, registered recipient, permission, and shared timestamp. | Partial | `shared_notes` exists, but recipient is stored as email rather than a user relation; it has generic timestamps, not an explicit `shared_at`. | Duy |
 
 ## Phase 2 — Account Management (Rubric #1–#8, 2.0 pts)
 
 | ID | Task / acceptance criteria | Status | Evidence / remaining work | Người phụ trách |
 |---|---|---|---|---|
-| 2.1 | Unauthenticated users are redirected to login on protected routes. | Complete | Root, legacy home, and note routes are protected by `auth`; feature tests verify guest redirects. | Hà |
-| 2.1 | Successful login opens the personalized notes dashboard at `/`. | Complete | Login and registration redirect to `/`, which renders the signed-in user's notes dashboard. | Hà |
-| 2.2 | Registration has only email, display name, password, and password confirmation. | Complete | Four fields are present and the display-name field is labeled `Display Name`. | Hà |
-| 2.2 | Hash account passwords with bcrypt before storage. | Complete | Registration uses Laravel `Hash::make`; runtime/configuration was not tested. | Hà |
-| 2.2 | Automatically log the user in after registration. | Complete | Laravel UI registration flow provides this behavior; runtime was not tested. | Hà |
-| 2.2 | Send an activation email with a verification link. | Partial | Verification notification is queued after commit; `.env.example` points SMTP at Compose Mailpit. Notification dispatch is tested, but real Mailpit delivery was not run. | Hà |
-| 2.2 | Allow unverified users to use features while showing a prominent verification warning. | Complete | Note routes require `auth` only; the shared layout shows a warning and resend form. Feature tests cover access and resend. | Hà |
-| 2.2 | Activation link verifies the account and removes the warning. | Complete | Feature test registers a user, verifies through a signed link, and confirms the warning is gone afterward. | Hà |
-| 2.3 | Login and logout. | Complete | Laravel UI authentication controller/routes are present; runtime was not tested. | Hà |
-| 2.3 | Forgot/reset password by email link or OTP; reset screen updates password and requires manual login afterward. | Complete | Feature test requests a reset link, submits its token, confirms the password changes without authenticating the user, and then logs in manually. | Hà |
-| 2.4 | View/edit profile and upload/update avatar. | Complete | `/profile` shows name, email and avatar; display name and avatar (JPG/PNG/WebP, max 2 MB) are editable, and the old avatar file is deleted on replace. Feature tests cover it. Requires `php artisan storage:link`. | Tân |
-| 2.4 | Change account password after verifying current password; confirm the new password twice. | Complete | Form on `/profile` requires the current password, confirmation, min 8 characters, and a different new password. The route is throttled and other sessions are signed out after a change. Feature tests cover it. | Tân |
-| 2.4 | Preferences UI and persistence for note font size, default note color, and global light/dark theme. | Complete | `/preferences` saves theme, font size and default color. The layout applies the theme (`data-bs-theme`) and the note font size/color on the dashboard and editor. Browser rendering was not checked. | Tân |
+| 2.1.1 | Unauthenticated users are redirected to login on protected routes. | Complete | Root, legacy home, and note routes are protected by `auth`; feature tests verify guest redirects. | Hà |
+| 2.1.2 | Successful login opens the personalized notes dashboard at `/`. | Complete | Login and registration redirect to `/`, which renders the signed-in user's notes dashboard. | Hà |
+| 2.2.1 | Registration has only email, display name, password, and password confirmation. | Complete | Four fields are present and the display-name field is labeled `Display Name`. | Hà |
+| 2.2.2 | Hash account passwords with bcrypt before storage. | Complete | Registration uses Laravel `Hash::make`; runtime/configuration was not tested. | Hà |
+| 2.2.3 | Automatically log the user in after registration. | Complete | Laravel UI registration flow provides this behavior; runtime was not tested. | Hà |
+| 2.2.4 | Send an activation email with a verification link. | Partial | Verification notification is queued after commit; `.env.example` points SMTP at Compose Mailpit. Notification dispatch is tested, but real Mailpit delivery was not run. | Hà |
+| 2.2.5 | Allow unverified users to use features while showing a prominent verification warning. | Complete | Note routes require `auth` only; the shared layout shows a warning and resend form. Feature tests cover access and resend. | Hà |
+| 2.2.6 | Activation link verifies the account and removes the warning. | Complete | Feature test registers a user, verifies through a signed link, and confirms the warning is gone afterward. | Hà |
+| 2.3.1 | Login and logout. | Complete | Laravel UI authentication controller/routes are present; runtime was not tested. | Hà |
+| 2.3.2 | Forgot/reset password by email link or OTP; reset screen updates password and requires manual login afterward. | Complete | Feature test requests a reset link, submits its token, confirms the password changes without authenticating the user, and then logs in manually. | Hà |
+| 2.4.1 | View/edit profile and upload/update avatar. | Complete | `/profile` shows name, email and avatar; display name and avatar (JPG/PNG/WebP, max 2 MB) are editable, and the old avatar file is deleted on replace. Feature tests cover it. Requires `php artisan storage:link`. | Tân |
+| 2.4.2 | Change account password after verifying current password; confirm the new password twice. | Complete | Form on `/profile` requires the current password, confirmation, min 8 characters, and a different new password. The route is throttled and other sessions are signed out after a change. Feature tests cover it. | Tân |
+| 2.4.3 | Preferences UI and persistence for note font size, default note color, and global light/dark theme. | Complete | `/preferences` saves theme, font size and default color. The layout applies the theme (`data-bs-theme`) and the note font size/color on the dashboard and editor. Browser rendering was not checked. | Tân |
 
 ## Phase 3 — Simple Note Management (Rubric #9–#20, 4.0 pts)
 
 | ID | Task / acceptance criteria | Status | Evidence / remaining work | Người phụ trách |
 |---|---|---|---|---|
-| 3.1 | Notes dashboard defaults to Grid View. | Complete | Notes view uses grid-oriented Bootstrap columns. | Hà |
-| 3.1 | Toggle between Grid and List views; persist the user's choice. | Partial | Client-side toggle exists; persistence is absent and runtime behavior was not tested. | Hà → Duy |
-| 3.2 | Use one shared editor/modal for create and edit. | Complete | A single note modal is used for both actions. | Hà |
-| 3.2 | Editor fields are only Title and Content, with image/label controls only where specified. | Partial | Current editor has Title and Content only; image and label controls are missing. | Hà → Duy |
-| 3.2 | Debounced auto-save with status feedback and no manual Save button. | Complete | Debounced save/status UI exists. Edits made while a save is in flight are queued and saved afterward, and closing the modal waits for the final save. Browser behavior was not tested. | Hà → Tân |
-| 3.3 | Require confirmation before deleting a note. | Complete | Delete action uses a confirmation dialog. | Hà |
-| 3.3 | Attach one or multiple images and show thumbnails on note cards. | Not started | No upload/attachment implementation found. | Duy |
-| 3.4 | Sort newest notes first by creation or last-modified time. | Complete | Query orders by `pinned_at` and then `updated_at` descending. | Hà |
-| 3.4 | Pin/unpin notes; pinned notes stay above unpinned notes and sort by pin time. | Complete | Update endpoint changes pin state/timestamp; listing orders by pin timestamp. Runtime behavior was not tested. | Hà |
-| 3.5 | Live search as the user types, debounced (e.g. 300 ms), with no Search button. | Partial | Client-side live filtering exists but is immediate, not debounced. Note: the spec only recommends a delay (e.g. 300 ms); it is not mandatory. | Hà |
-| 3.5 | Search both title and content. | Complete | Filtering uses rendered note text containing title and content. | Hà |
-| 3.6 | Label CRUD: view, create, rename, delete. | Not started | Table exists; no manager or CRUD behavior found. | Duy |
-| 3.6 | Attach/detach zero, one, or multiple labels to notes. | Not started | No model relations or editor controls found. | Duy |
-| 3.6 | Filter notes by label; deleting labels unlinks only; renaming updates associated notes. | Not started | No filtering or verified data-integrity behavior found. | Duy |
+| 3.1.1 | Notes dashboard defaults to Grid View. | Complete | Notes view uses grid-oriented Bootstrap columns. | Hà |
+| 3.1.2 | Toggle between Grid and List views; persist the user's choice. | Partial | Client-side toggle exists; persistence is absent and runtime behavior was not tested. | Hà → Duy |
+| 3.2.1 | Use one shared editor/modal for create and edit. | Complete | A single note modal is used for both actions. | Hà |
+| 3.2.2 | Editor fields are only Title and Content, with image/label controls only where specified. | Partial | Current editor has Title and Content only; image and label controls are missing. | Hà → Duy |
+| 3.2.3 | Debounced auto-save with status feedback and no manual Save button. | Complete | Debounced save/status UI exists. Edits made while a save is in flight are queued and saved afterward, and closing the modal waits for the final save. Browser behavior was not tested. | Hà → Tân |
+| 3.3.1 | Require confirmation before deleting a note. | Complete | Delete action uses a confirmation dialog. | Hà |
+| 3.3.2 | Attach one or multiple images and show thumbnails on note cards. | Not started | No upload/attachment implementation found. | Duy |
+| 3.4.1 | Sort newest notes first by creation or last-modified time. | Complete | Query orders by `pinned_at` and then `updated_at` descending. | Hà |
+| 3.4.2 | Pin/unpin notes; pinned notes stay above unpinned notes and sort by pin time. | Complete | Update endpoint changes pin state/timestamp; listing orders by pin timestamp. Runtime behavior was not tested. | Hà |
+| 3.5.1 | Live search as the user types, debounced (e.g. 300 ms), with no Search button. | Partial | Client-side live filtering exists but is immediate, not debounced. Note: the spec only recommends a delay (e.g. 300 ms); it is not mandatory. | Hà |
+| 3.5.2 | Search both title and content. | Complete | Filtering uses rendered note text containing title and content. | Hà |
+| 3.6.1 | Label CRUD: view, create, rename, delete. | Not started | Table exists; no manager or CRUD behavior found. | Duy |
+| 3.6.2 | Attach/detach zero, one, or multiple labels to notes. | Not started | No model relations or editor controls found. | Duy |
+| 3.6.3 | Filter notes by label; deleting labels unlinks only; renaming updates associated notes. | Not started | No filtering or verified data-integrity behavior found. | Duy |
 
 ## Phase 4 — Advanced Note Management (Rubric #21–#24, 2.0 pts)
 
 | ID | Task / acceptance criteria | Status | Evidence / remaining work | Người phụ trách |
 |---|---|---|---|---|
-| 4.1 | Enable/disable note password with double-entry confirmation; hash the password. | Complete | Each note card has a Password menu (Set / Change / Remove) that opens one dialog. Setting needs the password twice; removing needs the current password and clears the hash. The hash is stored with bcrypt and never returned in JSON. Feature tests cover it; browser behavior was not tested. | Tân |
-| 4.1 | Require note password before viewing, editing, or deleting a locked note. | Complete | A locked note's content is never sent to the dashboard. Opening or deleting it asks for the password. Update and delete requests return 423 until the password is verified, and an unlock ends when the editor closes, after a cancelled delete, or after 10 idle minutes. Wrong attempts are limited to 5 per minute per note. Sharing (4.2) must reuse the same guard. | Tân |
-| 4.1 | Change note password only after verifying current password and confirming the new password twice. | Complete | The Change password dialog requires the current password and the new one twice (min 6 characters). Feature tests cover it. | Tân |
-| 4.2 | Share with one or more registered email recipients and assign Read-Only/Edit per recipient. | Not started | A partial database table exists; no sharing UI or behavior found. | Duy |
-| 4.2 | Owner can review recipients/permissions, change permissions, or revoke access. | Not started | No owner controls found. | Duy |
-| 4.2 | Notify recipients by email or prominent in-app notification. | Not started | No notification behavior found. | Duy |
-| 4.2 | “Shared With Me” view shows permission, owner identity, and shared timestamp. | Not started | No shared-notes view found. | Duy |
-| 4.3 | WebSocket-based real-time collaboration for Edit permission. | Not started | No WebSocket setup or collaboration flow found. | Duy |
-| 4.4 | Show pinned, password-protected, and shared icons on note cards in both layouts. | Partial | Pinned badge and a text "Locked" badge exist (added for 4.1); icons, shared indicators and a verified list-view presentation are missing. | Duy → Tân |
+| 4.1.1 | Enable/disable note password with double-entry confirmation; hash the password. | Complete | Each note card has a Password menu (Set / Change / Remove) that opens one dialog. Setting needs the password twice; removing needs the current password and clears the hash. The hash is stored with bcrypt and never returned in JSON. Feature tests cover it; browser behavior was not tested. | Tân |
+| 4.1.2 | Require note password before viewing, editing, or deleting a locked note. | Complete | A locked note's content is never sent to the dashboard. Opening or deleting it asks for the password. Update and delete requests return 423 until the password is verified, and an unlock ends when the editor closes, after a cancelled delete, or after 10 idle minutes. Wrong attempts are limited to 5 per minute per note. Sharing tasks `4.2.1`–`4.2.4` must reuse the same guard. | Tân |
+| 4.1.3 | Change note password only after verifying current password and confirming the new password twice. | Complete | The Change password dialog requires the current password and the new one twice (min 6 characters). Feature tests cover it. | Tân |
+| 4.2.1 | Share with one or more registered email recipients and assign Read-Only/Edit per recipient. | Not started | A partial database table exists; no sharing UI or behavior found. | Duy |
+| 4.2.2 | Owner can review recipients/permissions, change permissions, or revoke access. | Not started | No owner controls found. | Duy |
+| 4.2.3 | Notify recipients by email or prominent in-app notification. | Not started | No notification behavior found. | Duy |
+| 4.2.4 | “Shared With Me” view shows permission, owner identity, and shared timestamp. | Not started | No shared-notes view found. | Duy |
+| 4.3.1 | WebSocket-based real-time collaboration for Edit permission. | Not started | No WebSocket setup or collaboration flow found. | Duy |
+| 4.4.1 | Show pinned, password-protected, and shared icons on note cards in both layouts. | Partial | Pinned badge and a text "Locked" badge exist (added for 4.1); icons, shared indicators and a verified list-view presentation are missing. | Duy → Tân |
 
 ## Phase 5 — UI/UX, Responsiveness & PWA (Rubric #25–#27, 1.5 pts)
 
 | ID | Task / acceptance criteria | Status | Evidence / remaining work | Người phụ trách |
 |---|---|---|---|---|
-| 5.1 | Modern, intuitive, accessible UI with loading states, clear feedback/toasts, and empty states. | Partial | Basic Bootstrap UI and an empty state exist; full UX polish, accessibility, loading, and toast behavior are not verified. | Hà |
-| 5.2 | Responsive behavior across smartphones, tablets, and desktop; test/refine each range. | Partial | Bootstrap responsive classes are present; breakpoint testing/refinement is not verified. | Hà |
-| 5.3 | PWA manifest and service worker cache the app shell/static assets. | Not started | No manifest/service-worker implementation found. | Duy |
-| 5.3 | Store notes for offline viewing and queue offline edits/creations in IndexedDB or equivalent. | Not started | No offline storage/queue found. | Duy |
-| 5.3 | Automatically sync queued changes when connectivity returns. | Not started | No synchronization behavior found. | Duy |
+| 5.1.1 | Modern, intuitive, accessible UI with loading states, clear feedback/toasts, and empty states. | Partial | Basic Bootstrap UI and an empty state exist; full UX polish, accessibility, loading, and toast behavior are not verified. | Hà |
+| 5.2.1 | Responsive behavior across smartphones, tablets, and desktop; test/refine each range. | Partial | Bootstrap responsive classes are present; breakpoint testing/refinement is not verified. | Hà |
+| 5.3.1 | PWA manifest and service worker cache the app shell/static assets. | Not started | No manifest/service-worker implementation found. | Duy |
+| 5.3.2 | Store notes for offline viewing and queue offline edits/creations in IndexedDB or equivalent. | Not started | No offline storage/queue found. | Duy |
+| 5.3.3 | Automatically sync queued changes when connectivity returns. | Not started | No synchronization behavior found. | Duy |
 
 ## Phase 6 — Deployment & Final Submission (Rubric #28, 0.5 pts)
 
 | ID | Task / acceptance criteria | Status | Evidence / remaining work | Người phụ trách |
 |---|---|---|---|---|
-| 6.1 | Docker Compose fallback: one-command stack following the instructor's guidelines/template. | Partial | `compose.yaml` exists, but one-command setup and runtime have not been verified. | Duy |
-| 6.1 | Public online deployment with working database and HTTPS (needed for rubric #28). | Not started | No public deployment found. | Duy |
-| 6.2 | Audit for unrequested features and hardcoded hosts/ports; clean generated files/caches for submission. | Not started | No complete audit/cleanup performed. | Hà |
-| 6.3 | Provide `readme.txt` with setup instructions, architecture notes, live URL, pre-populated test accounts, and any optional features clearly stated. | Not started | Deliverable not found. | Hà |
+| 6.1.1 | Docker Compose fallback: one-command stack following the instructor's guidelines/template. | Partial | `compose.yaml` exists, but one-command setup and runtime have not been verified. | Duy |
+| 6.1.2 | Public online deployment with working database and HTTPS (needed for rubric #28). | Not started | No public deployment found. | Duy |
+| 6.2.1 | Audit for unrequested features and hardcoded hosts/ports; clean generated files/caches for submission. | Not started | No complete audit/cleanup performed. | Hà |
+| 6.3.1 | Provide `readme.txt` with setup instructions, architecture notes, live URL, pre-populated test accounts, and any optional features clearly stated. | Not started | Deliverable not found. | Hà |
 
 ## Rubric Progress Summary
 
-| # | Criterion | Points | Status | Người phụ trách |
-|---:|---|---:|---|---|
-| 1 | User registration | 0.25 | Complete | Hà |
-| 2 | Account activation | 0.25 | Partial | Hà |
-| 3 | User login and logout | 0.25 | Complete | Hà |
-| 4 | Password reset | 0.25 | Complete | Hà |
-| 5 | View profile and avatar | 0.25 | Complete | Tân |
-| 6 | Edit profile and avatar | 0.25 | Complete | Tân |
-| 7 | Change password | 0.25 | Complete | Tân |
-| 8 | User preferences (font size, note color, dark/light theme) | 0.25 | Complete | Hà → Tân |
-| 9 | Display notes in List view | 0.25 | Partial | Hà → Duy |
-| 10 | Display notes in Grid view | 0.25 | Complete | Hà |
-| 11 | Create notes (Title and Content only) | 0.25 | Complete | Hà |
-| 12 | Update notes (same UI as Create) | 0.25 | Complete | Hà |
-| 13 | Delete notes with confirmation | 0.25 | Complete | Hà |
-| 14 | Auto-save notes without Save button | 0.25 | Complete | Hà → Tân |
-| 15 | Attach single/multiple images | 0.25 | Not started | Duy |
-| 16 | Pin notes to top, ordered by pin time | 0.25 | Complete | Hà |
-| 17 | Debounced live search without Search button | 0.25 | Partial | Hà |
-| 18 | Label management (list, add, edit, delete) | 0.25 | Not started | Duy |
-| 19 | Attach labels to notes | 0.25 | Not started | Duy |
-| 20 | Filter notes by labels | 0.25 | Not started | Duy |
-| 21 | Enable/disable note password with double confirmation | 0.50 | Complete | Tân |
-| 22 | Protect notes and change note password | 0.50 | Complete | Tân |
-| 23 | Share/receive notes with permissions and revoke controls | 0.50 | Not started | Duy |
-| 24 | Real-time collaboration using WebSockets | 0.50 | Not started | Duy |
-| 25 | UI and UX | 0.50 | Partial | Hà |
-| 26 | Responsive design | 0.50 | Partial | Hà |
-| 27 | Offline capabilities (PWA and sync) | 0.50 | Not started | Duy |
-| 28 | Online deployment with HTTPS | 0.50 | Not started | Duy |
+| Rubric | Task ID | Criterion | Points | Status | Người phụ trách |
+|---:|---|---|---:|---|---|
+| 1 | 2.2.1–2.2.3 | User registration | 0.25 | Complete | Hà |
+| 2 | 2.2.4–2.2.6 | Account activation | 0.25 | Partial | Hà |
+| 3 | 2.1.1–2.1.2, 2.3.1 | User login and logout | 0.25 | Complete | Hà |
+| 4 | 2.3.2 | Password reset | 0.25 | Complete | Hà |
+| 5 | 2.4.1 | View profile and avatar | 0.25 | Complete | Tân |
+| 6 | 2.4.1 | Edit profile and avatar | 0.25 | Complete | Tân |
+| 7 | 2.4.2 | Change password | 0.25 | Complete | Tân |
+| 8 | 2.4.3 | User preferences (font size, note color, dark/light theme) | 0.25 | Complete | Hà → Tân |
+| 9 | 3.1.2 | Display notes in List view | 0.25 | Partial | Hà → Duy |
+| 10 | 3.1.1 | Display notes in Grid view | 0.25 | Complete | Hà |
+| 11 | 3.2.1–3.2.2 | Create notes (Title and Content only) | 0.25 | Complete | Hà |
+| 12 | 3.2.1–3.2.2 | Update notes (same UI as Create) | 0.25 | Complete | Hà |
+| 13 | 3.3.1 | Delete notes with confirmation | 0.25 | Complete | Hà |
+| 14 | 3.2.3 | Auto-save notes without Save button | 0.25 | Complete | Hà → Tân |
+| 15 | 3.3.2 | Attach single/multiple images | 0.25 | Not started | Duy |
+| 16 | 3.4.1–3.4.2 | Pin notes to top, ordered by pin time | 0.25 | Complete | Hà |
+| 17 | 3.5.1–3.5.2 | Debounced live search without Search button | 0.25 | Partial | Hà |
+| 18 | 3.6.1 | Label management (list, add, edit, delete) | 0.25 | Not started | Duy |
+| 19 | 3.6.2 | Attach labels to notes | 0.25 | Not started | Duy |
+| 20 | 3.6.3 | Filter notes by labels | 0.25 | Not started | Duy |
+| 21 | 4.1.1, 4.1.3 | Enable/disable note password with double confirmation | 0.50 | Complete | Tân |
+| 22 | 4.1.2–4.1.3 | Protect notes and change note password | 0.50 | Complete | Tân |
+| 23 | 4.2.1–4.2.4 | Share/receive notes with permissions and revoke controls | 0.50 | Not started | Duy |
+| 24 | 4.3.1 | Real-time collaboration using WebSockets | 0.50 | Not started | Duy |
+| 25 | 5.1.1 | UI and UX | 0.50 | Partial | Hà |
+| 26 | 5.2.1 | Responsive design | 0.50 | Partial | Hà |
+| 27 | 5.3.1–5.3.3 | Offline capabilities (PWA and sync) | 0.50 | Not started | Duy |
+| 28 | 6.1.2 | Online deployment with HTTPS | 0.50 | Not started | Duy |
 
 ## Specification Constraints to Preserve
 
@@ -139,4 +141,3 @@
 | URLs and hosting | Use relative URLs; do not hardcode hostnames/ports; serve the app at the root URL. |
 | Note editor | Use the same UI for create/edit; only Title and Content plus specified image/label controls; no manual Save button. |
 | Search | Search title and content as the user types; debounce it; no Search button. |
-|  |  |

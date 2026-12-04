@@ -74,7 +74,7 @@
             </div>
         </nav>
 
-        <main class="py-4">
+        <main class="app-main py-4">
             @auth
                 <div class="container">
                     @if (session('verified'))
@@ -108,6 +108,8 @@
 
             @yield('content')
         </main>
+
+        <div id="app-toast-container" class="toast-container position-fixed top-0 end-0 p-3" aria-live="polite" aria-atomic="true"></div>
     </div>
 </body>
 </html>

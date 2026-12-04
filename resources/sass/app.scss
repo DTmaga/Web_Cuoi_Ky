@@ -3,3 +3,140 @@
 
 // Bootstrap
 @import 'bootstrap/scss/bootstrap';
+
+body {
+    min-height: 100vh;
+    background-color: var(--bs-tertiary-bg);
+}
+
+#app {
+    min-height: 100vh;
+}
+
+.navbar {
+    border-bottom: 1px solid var(--bs-border-color-translucent);
+}
+
+.navbar-brand {
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.app-main {
+    min-height: calc(100vh - 3.5rem);
+}
+
+main .card {
+    border-radius: 1rem;
+}
+
+main .card-header {
+    font-weight: 600;
+}
+
+.btn {
+    transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+}
+
+.btn:focus-visible,
+.form-control:focus-visible,
+.form-select:focus-visible,
+.form-check-input:focus-visible,
+.note-open:focus-visible {
+    outline: 3px solid rgba(var(--bs-primary-rgb), 0.4);
+    outline-offset: 2px;
+}
+
+.note-card {
+    min-width: 0;
+    border-radius: 1rem;
+}
+
+.note-open {
+    border-radius: inherit;
+}
+
+.note-toolbar {
+    row-gap: 0.75rem;
+}
+
+.notes-actions .view-toggle {
+    flex: 0 0 auto;
+}
+
+.empty-state {
+    padding: clamp(2rem, 7vw, 4rem) 1.25rem;
+    border: 1px dashed var(--bs-border-color);
+    border-radius: 1rem;
+    background: var(--bs-body-bg);
+}
+
+.toast-container {
+    z-index: 1090;
+}
+
+@media (max-width: 767.98px) {
+    .app-main {
+        padding-top: 1rem !important;
+    }
+
+    .navbar .navbar-nav.ms-auto {
+        padding-block: 0.5rem;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .notes-actions {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr);
+        width: 100%;
+    }
+
+    .notes-actions .view-toggle {
+        display: flex;
+        width: 100%;
+    }
+
+    .notes-actions .view-toggle .btn,
+    .notes-actions > .btn {
+        min-height: 2.75rem;
+    }
+
+    #label-filter-bar [data-bs-target="#manageLabelsModal"] {
+        width: 100%;
+        margin-left: 0 !important;
+    }
+
+    .note-card .card-footer {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-start !important;
+        gap: 0.25rem;
+    }
+
+    .note-card .card-footer .dropdown {
+        display: inline-flex !important;
+    }
+
+    .label-manage-row {
+        flex-wrap: wrap;
+    }
+
+    .label-manage-row .label-edit-input {
+        flex: 1 1 100%;
+    }
+
+    .label-manage-row button {
+        flex: 1 1 auto;
+    }
+
+    .toast-container {
+        right: 0;
+        left: 0;
+        width: 100%;
+    }
+
+    .toast-container .toast {
+        width: 100%;
+    }
+}

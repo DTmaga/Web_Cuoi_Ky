@@ -24,40 +24,43 @@
     @endif
 
     <!-- Thanh chuyển đổi giữa Ghi chú của tôi và Ghi chú được chia sẻ -->
-    <ul class="nav nav-pills mb-3 gap-2" id="notes-tabs">
+    <ul class="nav nav-pills mb-3 gap-2" id="notes-tabs" role="tablist" aria-label="Note sections">
         <li class="nav-item">
-            <button type="button" class="nav-link active" id="tab-my-notes" onclick="switchSection('my')">
+            <button type="button" class="nav-link active" id="tab-my-notes" role="tab" aria-selected="true" aria-controls="section-my-notes" onclick="switchSection('my')">
                 My Notes <span class="badge bg-light text-dark ms-1">{{ $notes->count() }}</span>
             </button>
         </li>
         <li class="nav-item">
-            <button type="button" class="nav-link" id="tab-shared-notes" onclick="switchSection('shared')">
+            <button type="button" class="nav-link" id="tab-shared-notes" role="tab" aria-selected="false" aria-controls="section-shared-notes" onclick="switchSection('shared')">
                 Shared With Me <span class="badge bg-secondary ms-1">{{ $sharedNotes->count() }}</span>
             </button>
         </li>
     </ul>
 
     <!-- Thanh Công Cụ: Tìm kiếm & Đổi Giao Diện -->
-    <div class="row mb-3 align-items-center">
+    <div class="row mb-3 align-items-center note-toolbar">
         <div class="col-md-6 mb-2 mb-md-0">
-            <input type="text" id="live-search" class="form-control shadow-sm" placeholder="Search notes...">
+            <label class="visually-hidden" for="live-search">Search notes</label>
+            <input type="search" id="live-search" class="form-control shadow-sm" placeholder="Search notes..." aria-controls="notes-container shared-notes-container">
         </div>
-        <div class="col-md-6 text-md-end">
-            <button type="button" class="btn btn-light shadow-sm me-2" id="btn-grid" onclick="setView('grid')" title="Grid View" aria-label="Grid View">
-                Grid
-            </button>
-            <button type="button" class="btn btn-light shadow-sm me-3" id="btn-list" onclick="setView('list')" title="List View" aria-label="List View">
-                List
-            </button>
+        <div class="col-md-6 d-flex flex-wrap gap-2 justify-content-md-end notes-actions">
+            <div class="btn-group view-toggle" role="group" aria-label="Note layout">
+                <button type="button" class="btn btn-light shadow-sm" id="btn-grid" onclick="setView('grid')" title="Grid View" aria-label="Grid View" aria-pressed="true">
+                    Grid
+                </button>
+                <button type="button" class="btn btn-light shadow-sm" id="btn-list" onclick="setView('list')" title="List View" aria-label="List View" aria-pressed="false">
+                    List
+                </button>
+            </div>
 
-            <button type="button" class="btn btn-primary shadow-sm" id="btn-new-note" onclick="openNoteModal()">
+            <button type="button" class="btn btn-primary shadow-sm px-4" id="btn-new-note" onclick="openNoteModal()">
                 New Note
             </button>
         </div>
     </div>
 
     <!-- KHU VỰC 1: MY NOTES -->
-    <div id="section-my-notes">
+    <div id="section-my-notes" role="tabpanel" aria-labelledby="tab-my-notes">
         <!-- Thanh Lọc & Quản Lý Nhãn (Labels) -->
         <div class="d-flex flex-wrap align-items-center gap-2 mb-4" id="label-filter-bar">
             <button type="button"
@@ -81,11 +84,14 @@
             </button>
         </div>
 
-        <div class="row" id="notes-container">
+        <div class="row" id="notes-container" data-selected-label-id="{{ $selectedLabelId ?? '' }}">
             @forelse($notes as $note)
                 <div class="note-item my-note-item col-md-4 col-sm-6 mb-4" data-label-ids="{{ $note->labels->pluck('id')->implode(',') }}">
                     <div class="card h-100 shadow-sm border-0 note-card {{ $note->is_pinned ? 'bg-warning bg-opacity-10 border border-warning' : '' }}">
                         <div class="card-body note-open"
+                             role="button"
+                             tabindex="0"
+                             aria-label="Open note: {{ $note->title ?: 'Untitled' }}"
                              data-note-id="{{ $note->id }}"
                              data-note-title="{{ $note->title }}"
                              data-note-content="{{ $note->is_locked ? '' : $note->content }}"
@@ -95,15 +101,19 @@
                              data-note-images='@json($note->is_locked ? [] : $note->images->map(fn($img) => ["id" => $img->id, "url" => $img->url, "original_name" => $img->original_name]))'>
                             <div class="float-end d-flex flex-wrap gap-1">
                                 @if($note->shares->isNotEmpty())
-                                    <span class="badge bg-info text-dark" title="Shared with {{ $note->shares->count() }} user(s)">
-                                        Shared ({{ $note->shares->count() }})
+                                    <span class="note-status-icon note-status-shared" role="img" title="Shared with {{ $note->shares->count() }} user(s)" aria-label="Shared with {{ $note->shares->count() }} user(s)">
+                                        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11.5 8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Zm-7-1a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm7 1.5c-1.7 0-3.2.8-4 2.1.7.8 1 1.8 1 3h6c0-2.8-1.3-5.1-3-5.1Zm-7-1.5C2 8.5.5 10.2.5 12.5h6c0-1.7-.8-3.2-2-4.1-.3-.1-.6-.2-1-.2Z"/></svg>
                                     </span>
                                 @endif
                                 @if($note->is_locked)
-                                    <span class="badge bg-secondary" title="Password protected">Locked</span>
+                                    <span class="note-status-icon note-status-locked" role="img" title="Password protected" aria-label="Password protected">
+                                        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 7V5a4.5 4.5 0 0 1 9 0v2h.5A1 1 0 0 1 14 8v6a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h.5Zm1.5 0h6V5a3 3 0 0 0-6 0v2Zm3 2.2a1.3 1.3 0 0 0-.8 2.32V13h1.6v-1.48A1.3 1.3 0 0 0 8 9.2Z"/></svg>
+                                    </span>
                                 @endif
                                 @if($note->is_pinned)
-                                    <span class="badge bg-warning text-dark" title="Pinned note">Pinned</span>
+                                    <span class="note-status-icon note-status-pinned" role="img" title="Pinned note" aria-label="Pinned note">
+                                        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m9.2 1.1 5.7 5.7-.9.9-2-.2-2.7 2.7.5 2.7-.8.8-2.8-2.8-3.8 3.8-.9-.9 3.8-3.8-2.8-2.8.8-.8 2.7.5 2.7-2.7-.2-2 .9-.9Z"/></svg>
+                                    </span>
                                 @endif
                             </div>
 
@@ -168,21 +178,34 @@
                     </div>
                 </div>
             @empty
-                <div class="col-12 text-center text-muted mt-5">
-                    <p class="mt-2">No notes yet. Create your first note!</p>
+                <div class="col-12">
+                    <div class="empty-state text-center" role="region" aria-labelledby="empty-notes-title">
+                        <h2 class="h5 mb-2" id="empty-notes-title">No notes yet</h2>
+                        <p class="text-muted mb-3">Create your first note to keep important ideas in one place.</p>
+                        <button type="button" class="btn btn-primary" onclick="openNoteModal()">Create a note</button>
+                    </div>
                 </div>
             @endforelse
+            <div class="col-12 d-none" id="my-notes-no-results" role="status">
+                <div class="empty-state text-center">
+                    <h2 class="h5 mb-2">No notes match your filters</h2>
+                    <p class="text-muted mb-0">Try another search or choose a different label.</p>
+                </div>
+            </div>
         </div>
     </div>
 
     <!-- KHU VỰC 2: SHARED WITH ME -->
-    <div id="section-shared-notes" class="d-none">
+    <div id="section-shared-notes" class="d-none" role="tabpanel" aria-labelledby="tab-shared-notes">
         <div class="row" id="shared-notes-container">
             @forelse($sharedNotes as $share)
                 @php($sNote = $share->note)
                 <div class="note-item shared-note-item col-md-4 col-sm-6 mb-4">
                     <div class="card h-100 shadow-sm border-0 note-card">
                         <div class="card-body note-open"
+                             role="button"
+                             tabindex="0"
+                             aria-label="Open shared note: {{ $sNote->title ?: 'Untitled' }}"
                              data-note-id="{{ $sNote->id }}"
                              data-note-title="{{ $sNote->title }}"
                              data-note-content="{{ $sNote->is_locked ? '' : $sNote->content }}"
@@ -192,11 +215,21 @@
                              data-note-labels='@json($sNote->is_locked ? [] : $sNote->labels->pluck("id"))'
                              data-note-images='@json($sNote->is_locked ? [] : $sNote->images->map(fn($img) => ["id" => $img->id, "url" => $img->url, "original_name" => $img->original_name]))'>
                             <div class="float-end d-flex flex-wrap gap-1">
+                                <span class="note-status-icon note-status-shared" role="img" title="Shared with you" aria-label="Shared with you">
+                                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11.5 8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Zm-7-1a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm7 1.5c-1.7 0-3.2.8-4 2.1.7.8 1 1.8 1 3h6c0-2.8-1.3-5.1-3-5.1Zm-7-1.5C2 8.5.5 10.2.5 12.5h6c0-1.7-.8-3.2-2-4.1-.3-.1-.6-.2-1-.2Z"/></svg>
+                                </span>
+                                @if($sNote->is_pinned)
+                                    <span class="note-status-icon note-status-pinned" role="img" title="Pinned note" aria-label="Pinned note">
+                                        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m9.2 1.1 5.7 5.7-.9.9-2-.2-2.7 2.7.5 2.7-.8.8-2.8-2.8-3.8 3.8-.9-.9 3.8-3.8-2.8-2.8.8-.8 2.7.5 2.7-2.7-.2-2 .9-.9Z"/></svg>
+                                    </span>
+                                @endif
                                 <span class="badge {{ $share->permission === 'edit' ? 'bg-success' : 'bg-info text-dark' }}">
                                     {{ $share->permission === 'edit' ? 'Can Edit' : 'Read-only' }}
                                 </span>
                                 @if($sNote->is_locked)
-                                    <span class="badge bg-secondary">Locked</span>
+                                    <span class="note-status-icon note-status-locked" role="img" title="Password protected" aria-label="Password protected">
+                                        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 7V5a4.5 4.5 0 0 1 9 0v2h.5A1 1 0 0 1 14 8v6a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h.5Zm1.5 0h6V5a3 3 0 0 0-6 0v2Zm3 2.2a1.3 1.3 0 0 0-.8 2.32V13h1.6v-1.48A1.3 1.3 0 0 0 8 9.2Z"/></svg>
+                                    </span>
                                 @endif
                             </div>
 
@@ -233,10 +266,19 @@
                     </div>
                 </div>
             @empty
-                <div class="col-12 text-center text-muted mt-5">
-                    <p class="mt-2">No notes have been shared with you yet.</p>
+                <div class="col-12">
+                    <div class="empty-state text-center" role="region" aria-labelledby="empty-shared-notes-title">
+                        <h2 class="h5 mb-2" id="empty-shared-notes-title">Nothing shared with you yet</h2>
+                        <p class="text-muted mb-0">Notes shared with your account will appear here.</p>
+                    </div>
                 </div>
             @endforelse
+            <div class="col-12 d-none" id="shared-notes-no-results" role="status">
+                <div class="empty-state text-center">
+                    <h2 class="h5 mb-2">No shared notes match your search</h2>
+                    <p class="text-muted mb-0">Try a different title or search term.</p>
+                </div>
+            </div>
         </div>
     </div>
 </div>
@@ -297,8 +339,9 @@
         </form>
       </div>
       <div class="modal-footer bg-light border-0 d-flex justify-content-between align-items-center">
-          <small class="text-muted" id="save-status">
-             Saved automatically
+          <small class="text-muted d-inline-flex align-items-center" id="save-status" role="status" aria-live="polite" aria-atomic="true">
+             <span id="save-spinner" class="spinner-border spinner-border-sm me-2 d-none" aria-hidden="true"></span>
+             <span id="save-status-message">Saved automatically</span>
           </small>
           <button type="button" class="btn btn-dark" data-bs-dismiss="modal">Close</button>
       </div>
@@ -429,6 +472,20 @@
 
     .view-list { width: 100% !important; flex: 0 0 auto; }
     .view-list .note-card .card-text { white-space: normal; }
+    .note-status-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.75rem;
+        height: 1.75rem;
+        border-radius: 50%;
+        background: rgba(108, 117, 125, .12);
+        color: currentColor;
+    }
+    .note-status-icon svg { width: 1rem; height: 1rem; fill: currentColor; }
+    .note-status-pinned { color: #8a6500; background: rgba(255, 193, 7, .22); }
+    .note-status-locked { color: #495057; background: rgba(108, 117, 125, .18); }
+    .note-status-shared { color: #087990; background: rgba(13, 202, 240, .18); }
 </style>
 
 <script>
@@ -439,15 +496,25 @@
     let hasPendingSave = false;
     let openedLockedNoteId = null;
     let activeSave = Promise.resolve();
-    let activeLabelFilter = @json((string)($selectedLabelId ?? ''));
+    let activeLabelFilter = document.getElementById('notes-container')?.dataset.selectedLabelId || '';
     let currentModalImages = [];
     let currentPermission = 'owner';
     let subscribedNoteChannel = null;
     let activeSection = 'my';
 
-    function setStatus(html) {
+    function setStatus(message) {
         const el = document.getElementById('save-status');
-        if (el) el.innerHTML = html;
+        const statusMessage = document.getElementById('save-status-message');
+        const spinner = document.getElementById('save-spinner');
+        if (el) {
+            statusMessage.textContent = message;
+            el.classList.toggle('text-danger', message.toLowerCase().includes('failed'));
+            el.classList.toggle('text-success', message === 'Saved');
+        }
+        if (spinner) {
+            const isLoading = ['Saving...', 'Uploading images...', 'Removing image...'].includes(message);
+            spinner.classList.toggle('d-none', !isLoading);
+        }
     }
 
     function switchSection(section) {
@@ -458,19 +525,24 @@
 
         document.getElementById('tab-my-notes').classList.toggle('active', activeSection === 'my');
         document.getElementById('tab-shared-notes').classList.toggle('active', activeSection === 'shared');
+        document.getElementById('tab-my-notes').setAttribute('aria-selected', String(activeSection === 'my'));
+        document.getElementById('tab-shared-notes').setAttribute('aria-selected', String(activeSection === 'shared'));
         applyFilters();
     }
 
     async function markNotificationsRead() {
         try {
-            await fetch('/notifications/read-all', {
+            const response = await fetch('/notifications/read-all', {
                 method: 'POST',
                 headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken }
             });
+            if (!response.ok) throw new Error('Could not mark notifications as read');
             const banner = document.getElementById('share-notifications-banner');
             if (banner) banner.remove();
+            window.showAppToast?.('Notifications marked as read.');
         } catch (err) {
             console.error(err);
+            window.showAppToast?.('Could not update notifications. Please try again.', 'danger');
         }
     }
 
@@ -747,6 +819,12 @@
             const images = JSON.parse(el.dataset.noteImages || '[]');
             openNoteModal(el.dataset.noteId, el.dataset.noteTitle, el.dataset.noteContent, labels, images, permission, ownerName);
         });
+        el.addEventListener('keydown', event => {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                el.click();
+            }
+        });
     });
 
     document.querySelectorAll('.note-delete').forEach(el => {
@@ -800,12 +878,13 @@
 
     async function loadSharedUsers(noteId) {
         const list = document.getElementById('shared-users-list');
-        list.innerHTML = '<p class="text-muted small mb-0">Loading...</p>';
+        list.innerHTML = '<p class="text-muted small mb-0 d-flex align-items-center gap-2" role="status"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span>Loading people with access...</p>';
 
         try {
             const res = await fetch(`/notes/${noteId}/shares`, {
                 headers: { 'Accept': 'application/json' }
             });
+            if (!res.ok) throw new Error('Could not load shared users');
             const data = await res.json();
             renderSharedUsers(noteId, data.shares || []);
         } catch (err) {
@@ -1141,7 +1220,8 @@ let searchDebounceTimer = null;
     function applyFilters() {
     const q = document.getElementById('live-search').value.toLowerCase().trim();
 
-    document.querySelectorAll('.my-note-item').forEach(item => {
+        const myNoteItems = Array.from(document.querySelectorAll('.my-note-item'));
+        myNoteItems.forEach(item => {
         const body = item.querySelector('.note-open');
         const title = (body?.dataset.noteTitle || '').toLowerCase();
         const content = (body?.dataset.noteContent || '').toLowerCase();
@@ -1152,12 +1232,18 @@ let searchDebounceTimer = null;
         item.style.display = (matchesSearch && matchesLabel) ? '' : 'none';
     });
 
-    document.querySelectorAll('.shared-note-item').forEach(item => {
+    const sharedNoteItems = Array.from(document.querySelectorAll('.shared-note-item'));
+    sharedNoteItems.forEach(item => {
         const body = item.querySelector('.note-open');
         const title = (body?.dataset.noteTitle || '').toLowerCase();
         const content = (body?.dataset.noteContent || '').toLowerCase();
         item.style.display = (!q || title.includes(q) || content.includes(q)) ? '' : 'none';
     });
+
+    const hasVisibleMyNotes = myNoteItems.some(item => item.style.display !== 'none');
+    const hasVisibleSharedNotes = sharedNoteItems.some(item => item.style.display !== 'none');
+    document.getElementById('my-notes-no-results')?.classList.toggle('d-none', myNoteItems.length === 0 || hasVisibleMyNotes);
+    document.getElementById('shared-notes-no-results')?.classList.toggle('d-none', sharedNoteItems.length === 0 || hasVisibleSharedNotes);
 }
 
     function filterByLabel(labelId) {
@@ -1172,9 +1258,23 @@ let searchDebounceTimer = null;
     }
 
     document.getElementById('live-search').addEventListener('input', () => {
-    clearTimeout(searchDebounceTimer);
-    searchDebounceTimer = setTimeout(applyFilters, 300);
-});
+        clearTimeout(searchDebounceTimer);
+        searchDebounceTimer = setTimeout(applyFilters, 300);
+    });
+
+    document.getElementById('notes-tabs').addEventListener('keydown', event => {
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {
+            return;
+        }
+
+        const tabs = Array.from(document.querySelectorAll('#notes-tabs [role="tab"]'));
+        const currentIndex = tabs.indexOf(document.activeElement);
+        const direction = event.key === 'ArrowRight' ? 1 : -1;
+        const nextTab = tabs[(currentIndex + direction + tabs.length) % tabs.length];
+        event.preventDefault();
+        nextTab.focus();
+        nextTab.click();
+    });
 
     function setView(type) {
         const mode = type === 'list' ? 'list' : 'grid';
@@ -1194,6 +1294,8 @@ let searchDebounceTimer = null;
         const btnGrid = document.getElementById('btn-grid');
         const btnList = document.getElementById('btn-list');
         if (btnGrid && btnList) {
+            btnGrid.setAttribute('aria-pressed', String(mode === 'grid'));
+            btnList.setAttribute('aria-pressed', String(mode === 'list'));
             btnGrid.classList.toggle('btn-secondary', mode === 'grid');
             btnGrid.classList.toggle('text-white', mode === 'grid');
             btnGrid.classList.toggle('btn-light', mode !== 'grid');
@@ -1243,7 +1345,8 @@ let searchDebounceTimer = null;
             window.location.href = '/notes';
             return true;
         } catch (err) {
-            alert("Could not delete note.");
+            console.error(err);
+            window.showAppToast?.('Could not delete note. Please try again.', 'danger');
             return false;
         }
     }

@@ -12,8 +12,8 @@
 | Current stage | Root routing and the account activation/password-reset flows are implemented and covered by feature tests. Labels, attachments, note protection, sharing, real-time collaboration, PWA, and final submission work remain. |
 | Critical specification gaps | The active `.env` settings and real Mailpit delivery were not verified. WebSocket broadcasting is not configured in the project. The schema and other features remain partial. |
 | Verification basis | The feature test suite passed (48 tests, 211 assertions) using a file-based SQLite database named `testing` (ignored by Git). |
-|  |  |
-|  |  |
+| AI task awareness | AI must consistently recognize and preserve task ownership when updating this file. Before changing a task, identify the `Người phụ trách` value and keep it unless the user explicitly assigns the task to a different person. |
+| Role ownership | The task owner is responsible for completing their assigned work. When ownership changes, the status, evidence, and responsibility cell must be updated together. |
 | Responsibility | Existing implementation is credited to Hà. "Hà → Tân/Duy" means Hà made the current partial implementation and the named teammate owns completing that item. "A → B" on a completed row means the task belongs to A and B did the work. |
 | Status meanings | **Complete** = implementation found; **Partial** = some implementation exists but acceptance criteria are not fully met; **Not started** = no sufficient implementation found; **Chưa kiểm tra** = not audited yet, status unknown. |
 

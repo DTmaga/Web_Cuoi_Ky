@@ -98,7 +98,7 @@
 | 6.1.1 | Docker Compose fallback: one-command stack following the instructor's guidelines/template. | Partial | `compose.yaml` exists, but one-command setup and runtime have not been verified. | Duy |
 | 6.1.2 | Public online deployment with working database and HTTPS (needed for rubric #28). | Not started | No public deployment found. | Duy |
 | 6.2.1 | Audit for unrequested features and hardcoded hosts/ports; clean generated files/caches for submission. | Complete | Audited active routes and application runtime code; Reverb now derives its fallback host from the page origin and only uses a port from environment configuration. No generated build/cache artifacts are tracked. Ignored local build/HMR assets were retained because the local tooling is active. | Tân |
-| 6.3.1 | Provide `readme.txt` with setup instructions, architecture notes, live URL, pre-populated test accounts, and any optional features clearly stated. | Partial | `README.md` documents setup, the project stack, and a seeded test account. The rubric-specific `readme.txt`, live URL, and an explicit optional-features statement are still missing. | Tân |
+| 6.3.1 | Provide `readme.txt` with setup instructions, architecture notes, live URL, pre-populated test accounts, and any optional features clearly stated. | Partial | `README.md` documents setup, the project stack, and a seeded test account. Still needed: `readme.txt`, live URL, and an explicit optional-features statement. | Tân → Duy |
 
 ## Rubric Progress Summary
 

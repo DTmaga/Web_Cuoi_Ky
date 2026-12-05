@@ -93,45 +93,45 @@
 
 ## Phase 6 — Deployment & Final Submission (Rubric #28, 0.5 pts)
 
-| ID    | Task / acceptance criteria                                                                                                                           | Status      | Evidence / remaining work                                                                                                                                                                                                                                                                            | Người phụ trách |
-| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
-| 6.1.1 | Docker Compose fallback: one-command stack following the instructor's guidelines/template.                                                           | Complete    | Verified full 6-service Docker Compose stack (`laravel.test`, `mysql`, `redis`, `queue`, `reverb`, `mailpit`), Vite build, migrations, and automated Feature tests (`CollaborationAndPwaTest`).                                                                                        | Duy                 |
-| 6.1.2 | Public online deployment with working database and HTTPS (needed for rubric #28).                                                                    | Not started | No public deployment found.                                                                                                                                                                                                                                                                          | Duy                 |
-| 6.2.1 | Audit for unrequested features and hardcoded hosts/ports; clean generated files/caches for submission.                                               | Complete    | Audited active routes and application runtime code; Reverb now derives its fallback host from the page origin and only uses a port from environment configuration. No generated build/cache artifacts are tracked. Ignored local build/HMR assets were retained because the local tooling is active. | Tân                |
-| 6.3.1 | Provide `readme.txt` with setup instructions, architecture notes, live URL, pre-populated test accounts, and any optional features clearly stated. | Partial     | `README.md` documents setup, the project stack, and a seeded test account. Still needed: `readme.txt`, live URL, and an explicit optional-features statement.                                                                                                                                    | Tân → Duy         |
+| ID    | Task / acceptance criteria                                                                                                                           | Status   | Evidence / remaining work                                                                                                                                                                                                                                                                                          | Người phụ trách |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------- |
+| 6.1.1 | Docker Compose fallback: one-command stack following the instructor's guidelines/template.                                                           | Complete | Verified full 6-service Docker Compose stack (`laravel.test`, `mysql`, `redis`, `queue`, `reverb`, `mailpit`), Vite build, migrations, and automated Feature tests (`CollaborationAndPwaTest`).                                                                                                      | Duy                 |
+| 6.1.2 | Public online deployment with working database and HTTPS (needed for rubric #28).                                                                    | Complete | Deployed the full Docker stack publicly with HTTPS via Cloudflare Tunnel (`https://smoke-civil-geo-thousand.trycloudflare.com`), configured Laravel proxy trust (`trustProxies`) and HTTPS URL forcing (`URL::forceScheme('https')`), and verified live database access and PWA Service Worker registration. | Duy                 |
+| 6.2.1 | Audit for unrequested features and hardcoded hosts/ports; clean generated files/caches for submission.                                               | Complete | Audited active routes and application runtime code; Reverb now derives its fallback host from the page origin and only uses a port from environment configuration. No generated build/cache artifacts are tracked. Ignored local build/HMR assets were retained because the local tooling is active.               | Tân                |
+| 6.3.1 | Provide `readme.txt` with setup instructions, architecture notes, live URL, pre-populated test accounts, and any optional features clearly stated. | Complete | Created root `readme.txt` documenting Docker setup instructions, system architecture (Laravel, MySQL, Redis, Reverb WebSocket, PWA), live HTTPS URL (`https://smoke-civil-geo-thousand.trycloudflare.com`), pre-populated test accounts, and implemented optional features.                                    | Tân → Duy         |
 
 ## Rubric Progress Summary
 
-| Rubric | Task ID             | Criterion                                                  | Points | Status      | Người phụ trách |
-| -----: | ------------------- | ---------------------------------------------------------- | -----: | ----------- | ------------------- |
-|      1 | 2.2.1–2.2.3        | User registration                                          |   0.25 | Complete    | Hà                 |
-|      2 | 2.2.4–2.2.6        | Account activation                                         |   0.25 | Complete    | Hà → Tân         |
-|      3 | 2.1.1–2.1.2, 2.3.1 | User login and logout                                      |   0.25 | Complete    | Hà                 |
-|      4 | 2.3.2               | Password reset                                             |   0.25 | Complete    | Hà                 |
-|      5 | 2.4.1               | View profile and avatar                                    |   0.25 | Complete    | Tân                |
-|      6 | 2.4.1               | Edit profile and avatar                                    |   0.25 | Complete    | Tân                |
-|      7 | 2.4.2               | Change password                                            |   0.25 | Complete    | Tân                |
-|      8 | 2.4.3               | User preferences (font size, note color, dark/light theme) |   0.25 | Complete    | Hà → Tân         |
-|      9 | 3.1.2               | Display notes in List view                                 |   0.25 | Complete    | Hà → Duy          |
-|     10 | 3.1.1               | Display notes in Grid view                                 |   0.25 | Complete    | Hà                 |
-|     11 | 3.2.1–3.2.2        | Create notes (Title and Content only)                      |   0.25 | Complete    | Hà                 |
-|     12 | 3.2.1–3.2.2        | Update notes (same UI as Create)                           |   0.25 | Complete    | Hà                 |
-|     13 | 3.3.1               | Delete notes with confirmation                             |   0.25 | Complete    | Hà                 |
-|     14 | 3.2.3               | Auto-save notes without Save button                        |   0.25 | Complete    | Hà → Tân         |
-|     15 | 3.3.2               | Attach single/multiple images                              |   0.25 | Complete    | Duy                 |
-|     16 | 3.4.1–3.4.2        | Pin notes to top, ordered by pin time                      |   0.25 | Complete    | Hà                 |
-|     17 | 3.5.1–3.5.2        | Debounced live search without Search button                |   0.25 | Complete    | Hà                 |
-|     18 | 3.6.1               | Label management (list, add, edit, delete)                 |   0.25 | Complete    | Duy                 |
-|     19 | 3.6.2               | Attach labels to notes                                     |   0.25 | Complete    | Duy                 |
-|     20 | 3.6.3               | Filter notes by labels                                     |   0.25 | Complete    | Duy                 |
-|     21 | 4.1.1, 4.1.3        | Enable/disable note password with double confirmation      |   0.50 | Complete    | Tân                |
-|     22 | 4.1.2–4.1.3        | Protect notes and change note password                     |   0.50 | Complete    | Tân                |
-|     23 | 4.2.1–4.2.4        | Share/receive notes with permissions and revoke controls   |   0.50 | Complete    | Duy                 |
-|     24 | 4.3.1               | Real-time collaboration using WebSockets                   |   0.50 | Complete    | Duy                 |
-|     25 | 5.1.1               | UI and UX                                                  |   0.50 | Complete    | Hà → Tân         |
-|     26 | 5.2.1               | Responsive design                                          |   0.50 | Complete    | Hà → Tân         |
-|     27 | 5.3.1–5.3.3        | Offline capabilities (PWA and sync)                        |   0.50 | Complete    | Duy                 |
-|     28 | 6.1.2               | Online deployment with HTTPS                               |   0.50 | Not started | Duy                 |
+| Rubric | Task ID             | Criterion                                                  | Points | Status   | Người phụ trách |
+| -----: | ------------------- | ---------------------------------------------------------- | -----: | -------- | ------------------- |
+|      1 | 2.2.1–2.2.3        | User registration                                          |   0.25 | Complete | Hà                 |
+|      2 | 2.2.4–2.2.6        | Account activation                                         |   0.25 | Complete | Hà → Tân         |
+|      3 | 2.1.1–2.1.2, 2.3.1 | User login and logout                                      |   0.25 | Complete | Hà                 |
+|      4 | 2.3.2               | Password reset                                             |   0.25 | Complete | Hà                 |
+|      5 | 2.4.1               | View profile and avatar                                    |   0.25 | Complete | Tân                |
+|      6 | 2.4.1               | Edit profile and avatar                                    |   0.25 | Complete | Tân                |
+|      7 | 2.4.2               | Change password                                            |   0.25 | Complete | Tân                |
+|      8 | 2.4.3               | User preferences (font size, note color, dark/light theme) |   0.25 | Complete | Hà → Tân         |
+|      9 | 3.1.2               | Display notes in List view                                 |   0.25 | Complete | Hà → Duy          |
+|     10 | 3.1.1               | Display notes in Grid view                                 |   0.25 | Complete | Hà                 |
+|     11 | 3.2.1–3.2.2        | Create notes (Title and Content only)                      |   0.25 | Complete | Hà                 |
+|     12 | 3.2.1–3.2.2        | Update notes (same UI as Create)                           |   0.25 | Complete | Hà                 |
+|     13 | 3.3.1               | Delete notes with confirmation                             |   0.25 | Complete | Hà                 |
+|     14 | 3.2.3               | Auto-save notes without Save button                        |   0.25 | Complete | Hà → Tân         |
+|     15 | 3.3.2               | Attach single/multiple images                              |   0.25 | Complete | Duy                 |
+|     16 | 3.4.1–3.4.2        | Pin notes to top, ordered by pin time                      |   0.25 | Complete | Hà                 |
+|     17 | 3.5.1–3.5.2        | Debounced live search without Search button                |   0.25 | Complete | Hà                 |
+|     18 | 3.6.1               | Label management (list, add, edit, delete)                 |   0.25 | Complete | Duy                 |
+|     19 | 3.6.2               | Attach labels to notes                                     |   0.25 | Complete | Duy                 |
+|     20 | 3.6.3               | Filter notes by labels                                     |   0.25 | Complete | Duy                 |
+|     21 | 4.1.1, 4.1.3        | Enable/disable note password with double confirmation      |   0.50 | Complete | Tân                |
+|     22 | 4.1.2–4.1.3        | Protect notes and change note password                     |   0.50 | Complete | Tân                |
+|     23 | 4.2.1–4.2.4        | Share/receive notes with permissions and revoke controls   |   0.50 | Complete | Duy                 |
+|     24 | 4.3.1               | Real-time collaboration using WebSockets                   |   0.50 | Complete | Duy                 |
+|     25 | 5.1.1               | UI and UX                                                  |   0.50 | Complete | Hà → Tân         |
+|     26 | 5.2.1               | Responsive design                                          |   0.50 | Complete | Hà → Tân         |
+|     27 | 5.3.1–5.3.3        | Offline capabilities (PWA and sync)                        |   0.50 | Complete | Duy                 |
+|     28 | 6.1.2               | Online deployment with HTTPS                               |   0.50 | Complete | Duy                 |
 
 ## Specification Constraints to Preserve
 

@@ -16,7 +16,7 @@ Local account created by `php artisan db:seed`:
 - Password: password
 
 Deployment/demo account (not created by the local database seeder):
-- Email:    duy@example.com
+- Email:    huynhduy@gmail.com
 - Password: 123456789
 Use these credentials only for the test/demo deployment.
 

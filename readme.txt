@@ -4,10 +4,10 @@ PROJECT: NOTE MANAGEMENT WEB APPLICATION (WEB_CUOI_KY)
 
 1. LIVE DEPLOYMENT URL (HTTPS)
 --------------------------------------------------------------------------------
-Live Root URL:  https://smoke-civil-geo-thousand.trycloudflare.com
-Live Login URL: https://smoke-civil-geo-thousand.trycloudflare.com/login
-(Hosted via Cloudflare Tunnel exposing the local 6-service Docker Compose
-stack with valid HTTPS/SSL for PWA Service Worker and WebSocket support.)
+Live Root URL:  https://webcuoiky-production.up.railway.app
+Live Login URL: https://webcuoiky-production.up.railway.app/login
+(Hosted 24/7 on Railway with managed MySQL, Redis, persistent storage volume,
+Laravel Reverb WebSockets, and valid HTTPS/SSL for PWA Service Worker.)
 
 2. PRE-POPULATED TEST ACCOUNTS
 --------------------------------------------------------------------------------

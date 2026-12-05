@@ -2,25 +2,32 @@
 PROJECT: NOTE MANAGEMENT WEB APPLICATION (WEB_CUOI_KY)
 ================================================================================
 
-1. LIVE DEPLOYMENT URL (HTTPS)
+1. PUBLIC DEMO URL (HTTPS)
 --------------------------------------------------------------------------------
-Live Root URL:  https://smoke-civil-geo-thousand.trycloudflare.com
-Live Login URL: https://smoke-civil-geo-thousand.trycloudflare.com/login
-(Hosted via Cloudflare Tunnel exposing the local 6-service Docker Compose
-stack with valid HTTPS/SSL for PWA Service Worker and WebSocket support.)
+Configured Root URL:  https://smoke-civil-geo-thousand.trycloudflare.com
+Configured Login URL: https://smoke-civil-geo-thousand.trycloudflare.com/login
+This Cloudflare quick-tunnel URL could not be verified from this environment.
+Quick-tunnel hostnames may expire or change; confirm the current URL before
+using or submitting it.
 
 2. PRE-POPULATED TEST ACCOUNTS
 --------------------------------------------------------------------------------
-Account:
+Local account created by `php artisan db:seed`:
+- Email:    test@example.com
+- Password: password
+
+Deployment/demo account (not created by the local database seeder):
 - Email:    duy@example.com
 - Password: 123456789
+Use these credentials only for the test/demo deployment.
 
 3. ARCHITECTURE & TECH STACK NOTES
 --------------------------------------------------------------------------------
-- Backend Framework: Laravel 12 (PHP 8.3)
+- Backend Framework: Laravel 13 (Composer requires PHP ^8.3; the Sail
+  Docker runtime uses PHP 8.5)
 - Frontend: Blade Templates, Bootstrap 5, Vanilla JavaScript, Vite
-- Database: MySQL 8.0 (users, notes, labels, label_note, note_images,
-  note_shares, notifications)
+- Database: MySQL 8.4 in Docker (users, notes, labels, label_note,
+  note_images, shared_notes, notifications)
 - Cache & Queue: Redis + Laravel Queue Worker
 - Real-time Collaboration: Laravel Reverb (WebSockets) + Laravel Echo
 - Offline & PWA: Web App Manifest (/manifest.json), Service Worker (/sw.js),
@@ -30,7 +37,8 @@ Account:
 
 4. LOCAL SETUP INSTRUCTIONS (DOCKER COMPOSE)
 --------------------------------------------------------------------------------
-Prerequisites: Docker Desktop, Git.
+Prerequisites: Docker Desktop, Git, Composer 2, and PHP 8.3-8.x for
+installing the PHP dependencies on the host.
 
 Step 1: Clone the repository and enter the project directory
   git clone https://github.com/DTmaga/Web_Cuoi_Ky.git
@@ -38,23 +46,34 @@ Step 1: Clone the repository and enter the project directory
 
 Step 2: Configure environment variables
   copy .env.example .env
+  Edit .env and set:
+    APP_URL=http://localhost
+    DB_CONNECTION=mysql
+    DB_HOST=mysql
+    DB_PORT=3306
+    DB_DATABASE=laravel
+    DB_USERNAME=sail
+    DB_PASSWORD=password
 
-Step 3: Start all Docker services
-  docker compose up -d
+Step 3: Install PHP dependencies on the host. This creates the Sail runtime
+files required by the Docker image build.
+  composer install
 
-Step 4: Install dependencies, build assets, and run migrations
-  docker compose exec laravel.test composer install
+Step 4: Build and start all Docker services
+  docker compose up -d --build
+
+Step 5: Prepare the application and build frontend assets
   docker compose exec laravel.test php artisan key:generate
   docker compose exec laravel.test php artisan migrate --force
   docker compose exec laravel.test php artisan storage:link
   docker compose exec laravel.test npm install
   docker compose exec laravel.test npm run build
 
-Step 5: Access the application
+Step 6: Access the application
 - Web Application: http://localhost
 - Mailpit (Email verification / password reset testing): http://localhost:8025
 
-Step 6: Run automated feature tests
+Step 7: Run automated feature tests
   docker compose exec laravel.test php artisan test
 
 5. IMPLEMENTED FEATURES & OPTIONAL CAPABILITIES

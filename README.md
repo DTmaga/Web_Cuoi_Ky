@@ -2,7 +2,7 @@
 
 Final project for course 503073, Web Programming & Applications (Ton Duc Thang University, semester II / 2024-2025).
 
-A web app for creating, organizing and securing notes. It is built with Laravel 13, PHP 8.5, Bootstrap 5.3 and Vite.
+A web app for creating, organizing and securing notes. It is built with Laravel 13, PHP 8.3 through 8.x (the Sail container uses PHP 8.5), Bootstrap 5 and Vite.
 
 The full requirements are in [`ProjectContext/project_context.md`](ProjectContext/project_context.md). Task status and owners are tracked in [`ProjectContext/tasks.md`](ProjectContext/tasks.md). `README_laravel.md` is the stock Laravel readme.
 
@@ -13,14 +13,14 @@ Implemented:
 - **Accounts:** registration with automatic login, activation email (unverified users can still work but see a warning banner), login and logout, password reset by email link.
 - **Profile:** view and edit the display name, upload an avatar (JPG, PNG or WebP, up to 2 MB), and change the account password (requires the current password).
 - **Preferences:** light or dark theme, note font size, and default note color.
-- **Notes:** one shared editor for create and edit with debounced auto-save (no Save button), delete with confirmation, pinning (pinned notes first, ordered by pin time), live search over title and content, Grid and List view toggle.
+- **Notes:** one shared editor for create and edit with debounced auto-save (no Save button), delete with confirmation, pinning (pinned notes first, ordered by pin time), live search over title and content, Grid and List view toggle, image attachments, and label management/filtering.
 - **Note passwords:** set, change and remove a password per note (entered twice, hashed). A locked note hides its content, asks for the password before it is opened, edited or deleted, and locks again when the editor closes or after 10 idle minutes. Wrong attempts are limited to 5 per minute per note.
-
-Not finished yet (see `ProjectContext/tasks.md`): image attachments, labels, sharing and real-time collaboration, PWA and offline sync, public deployment, and WebSocket configuration.
+- **Sharing and collaboration:** share notes with registered users using read-only or edit permissions, manage access, receive in-app notifications, and see shared notes. Reverb provides real-time updates for collaborators with edit permission.
+- **PWA and offline mode:** installable app shell, offline viewing and searching, and queued note changes that sync when connectivity returns.
 
 ## Requirements
 
-- PHP 8.5 with the `mbstring`, `fileinfo` and `pdo_sqlite` (or `pdo_mysql`) extensions. The tests also need `gd` (PNG support) to generate fake images.
+- PHP `^8.3` with the `mbstring`, `fileinfo` and `pdo_sqlite` (or `pdo_mysql`) extensions. The Sail container uses PHP 8.5. The tests also need `gd` (PNG support) to generate fake images.
 - Composer 2
 - Node.js 20.19 or newer (or 22.12 or newer) and npm
 
@@ -52,12 +52,12 @@ This creates `test@example.com` with the password `password`.
 
 ## Docker (Laravel Sail)
 
-`compose.yaml` is the default Sail stack: the app, MySQL 8.4, Redis and Mailpit. It has not been verified end to end yet.
+`compose.yaml` runs the Laravel app, MySQL 8.4, Redis, a queue worker, Reverb, and Mailpit.
 
-1. Run `composer install` first. The Sail image is built from `vendor/laravel/sail`.
-2. Copy `.env.example` to `.env` and switch the database to MySQL:
+1. Copy `.env.example` to `.env` and configure the Docker database connection:
 
    ```dotenv
+   APP_URL=http://localhost
    DB_CONNECTION=mysql
    DB_HOST=mysql
    DB_PORT=3306
@@ -66,18 +66,26 @@ This creates `test@example.com` with the password `password`.
    DB_PASSWORD=password
    ```
 
-3. Start the stack and prepare the app:
+2. Install PHP dependencies on the host. This provides the Sail runtime files needed to build the app image:
 
    ```bash
-   vendor/bin/sail up -d
-   vendor/bin/sail artisan key:generate
-   vendor/bin/sail artisan migrate
-   vendor/bin/sail artisan storage:link
-   vendor/bin/sail npm install
-   vendor/bin/sail npm run build
+   composer install
    ```
 
-4. The app is on `http://localhost` (change the port with `APP_PORT`) and Mailpit is on `http://localhost:8025`. Keep a queue worker running with `vendor/bin/sail artisan queue:listen`.
+3. Build and start the services, then prepare the application:
+
+   ```bash
+   docker compose up -d --build
+   docker compose exec laravel.test php artisan key:generate
+   docker compose exec laravel.test php artisan migrate --force
+   docker compose exec laravel.test php artisan storage:link
+   docker compose exec laravel.test npm install
+   docker compose exec laravel.test npm run build
+   ```
+
+4. The app is on `http://localhost` (change the port with `APP_PORT`) and Mailpit is on `http://localhost:8025`. The Compose stack includes the queue worker and Reverb services.
+
+The public demo URL is listed in `readme.txt`. It could not be verified from this environment; Cloudflare quick-tunnel URLs may expire or change.
 
 ## Tests
 
@@ -96,6 +104,6 @@ vendor/bin/pint --dirty
 ## Project conventions
 
 - Serve the app at the root URL and use relative URLs only. Do not hardcode hosts or ports.
-- Note create and edit use the same modal, with only Title and Content fields. Do not add extra fields, pages or features that the specification does not ask for.
+- Note create and edit use the same modal, with Title and Content fields plus the specified image and label controls. Do not add unrequested fields, pages or features.
 - Keep secrets in `.env`, never in code.
 - Update `ProjectContext/tasks.md` when a task changes status. Use "A → B" in the owner column when B completed a task that belongs to A.

@@ -151,6 +151,13 @@
                             @endif
                         </div>
                         <div class="card-footer bg-transparent border-0 text-end">
+                            <button type="button" 
+                    class="btn btn-sm btn-outline-warning border-0 note-pin-btn"
+                    data-note-id="{{ $note->id }}"
+                    data-is-pinned="{{ $note->is_pinned }}"
+                    title="{{ $note->is_pinned ? 'Unpin note' : 'Pin note' }}">
+                {{ $note->is_pinned ? 'Unpin' : 'Pin' }}
+            </button>
                             <button type="button"
                                     class="btn btn-sm btn-outline-primary border-0 note-share-btn"
                                     data-note-id="{{ $note->id }}"
@@ -502,7 +509,11 @@
     let currentPermission = 'owner';
     let subscribedNoteChannel = null;
     let activeSection = 'my';
-
+    function escapeHtml(value) {
+        const div = document.createElement('div');
+        div.textContent = value ?? '';
+        return div.innerHTML;
+    }
     function setStatus(message) {
         const el = document.getElementById('save-status');
         const statusMessage = document.getElementById('save-status-message');
@@ -967,8 +978,8 @@
             row.className = 'd-flex align-items-center justify-content-between gap-2 p-2 border rounded';
             row.innerHTML = `
                 <div class="overflow-hidden">
-                    <div class="fw-semibold small text-truncate">${share.recipient_name}</div>
-                    <div class="text-muted" style="font-size: 0.78rem;">${share.recipient_email}</div>
+                    <div class="fw-semibold small text-truncate">${escapeHtml(share.recipient_name)}</div>
+                <div class="text-muted" style="font-size: 0.78rem;">${escapeHtml(share.recipient_email)}</div>
                 </div>
                 <div class="d-flex align-items-center gap-1 flex-shrink-0">
                     <select class="form-select form-select-sm" style="width: auto;" onchange="updateSharePermission(${noteId}, ${share.id}, this.value)">
@@ -1446,5 +1457,33 @@
             return false;
         }
     }
+    document.addEventListener('click', async function(e) {
+        const pinBtn = e.target.closest('.note-pin-btn');
+        if (!pinBtn) return;
+        
+        e.preventDefault();
+        const noteId = pinBtn.dataset.noteId;
+        const currentPinStatus = pinBtn.dataset.isPinned === '1';
+        
+        try {
+            const res = await fetch(`/notes/${noteId}`, {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({ is_pinned: !currentPinStatus })
+            });
+            
+            if (res.ok) {
+                window.location.reload(); 
+            } else {
+                console.error('Failed to toggle pin status');
+            }
+        } catch (error) {
+            console.error(error);
+        }
+    });
 </script>
 @endsection

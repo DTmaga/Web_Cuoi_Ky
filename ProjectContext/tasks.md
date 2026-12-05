@@ -120,7 +120,7 @@
 |     14 | 3.2.3               | Auto-save notes without Save button                        |   0.25 | Complete    | Hà → Tân         |
 |     15 | 3.3.2               | Attach single/multiple images                              |   0.25 | Complete    | Duy                 |
 |     16 | 3.4.1–3.4.2        | Pin notes to top, ordered by pin time                      |   0.25 | Complete    | Hà                 |
-|     17 | 3.5.1–3.5.2        | Debounced live search without Search button                |   0.25 | Partial     | Hà                 |
+|     17 | 3.5.1–3.5.2        | Debounced live search without Search button                |   0.25 | Complete    | Hà                 |
 |     18 | 3.6.1               | Label management (list, add, edit, delete)                 |   0.25 | Complete    | Duy                 |
 |     19 | 3.6.2               | Attach labels to notes                                     |   0.25 | Complete    | Duy                 |
 |     20 | 3.6.3               | Filter notes by labels                                     |   0.25 | Complete    | Duy                 |
